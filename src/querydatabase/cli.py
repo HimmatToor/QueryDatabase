@@ -21,6 +21,7 @@ datagen_app = typer.Typer(no_args_is_help=True, help="Generate dataset workloads
 app.add_typer(datagen_app, name="datagen")
 
 DATA_DIR = Path("data")
+RAW_DIR = DATA_DIR / "raw"  # third-party downloads; ignored by git
 
 SqlOption = Annotated[Path, typer.Option("--sql", help="File with one SELECT.")]
 SchemaOption = Annotated[str, typer.Option(help="Schema the query runs against.")]
@@ -82,6 +83,31 @@ def load_synthetic(
         typer.echo(f"{manifest['schema']:<22} {size:5.2f} GB  {manifest['load_seconds']:6.1f} s")
 
 
+@load_app.command("job")
+def load_job() -> None:
+    """Download and load the Join Order Benchmark (IMDB) and write its 113-query workload."""
+    from querydatabase.datagen import queries
+    from querydatabase.datasets import job
+
+    manifest = job.load(Settings.from_env().sandbox_ddl_dsn, RAW_DIR / "job", DATA_DIR)
+    workload = job.workload(RAW_DIR / "job")
+    queries.save(workload, DATA_DIR / "queries" / f"{job.SCHEMA}.jsonl")
+    typer.echo(f"{job.SCHEMA} {manifest['bytes'] / 1e9:.2f} GB  {len(workload)} queries")
+
+
+@load_app.command("stackexchange")
+def load_stackexchange() -> None:
+    """Download and load one Stack Exchange site (generate its workload with datagen queries)."""
+    from querydatabase.datasets import stackexchange
+
+    manifest = stackexchange.load(
+        Settings.from_env().sandbox_ddl_dsn, RAW_DIR / "stackexchange", DATA_DIR
+    )
+    typer.echo(f"{stackexchange.SCHEMA} {manifest['bytes'] / 1e9:.2f} GB")
+    for table, rows in manifest["row_counts"].items():
+        typer.echo(f"  {table:<12} {rows:>10,}")
+
+
 @datagen_app.command("queries")
 def datagen_queries(
     schema: Annotated[str, typer.Option(help="Loaded schema, e.g. syn_clinic or tpch.")],
@@ -92,10 +118,15 @@ def datagen_queries(
     from collections import Counter
 
     from querydatabase.datagen import queries
-    from querydatabase.datasets import tpch
+    from querydatabase.datasets import stackexchange, tpch
 
-    is_tpch = schema.startswith(tpch.SCHEMA)
-    fks = [queries.ForeignKey(*k) for k in tpch.FOREIGN_KEYS] if is_tpch else None
+    # Datasets without FK constraints supply their relationships as metadata.
+    known: tuple[tuple[str, str, str, str], ...] = ()
+    if schema.startswith(tpch.SCHEMA):
+        known = tpch.FOREIGN_KEYS
+    elif schema == stackexchange.SCHEMA:
+        known = stackexchange.FOREIGN_KEYS
+    fks = [queries.ForeignKey(*k) for k in known] if known else None
     with psycopg.connect(Settings.from_env().sandbox_runner_dsn, autocommit=True) as conn:
         generated = queries.generate(conn, schema, count, seed, fks)
     path = DATA_DIR / "queries" / f"{schema}.jsonl"

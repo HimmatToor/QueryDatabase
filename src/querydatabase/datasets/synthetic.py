@@ -9,6 +9,7 @@ import psycopg
 from psycopg import sql
 
 from querydatabase.datagen.schemas import Schema, Table
+from querydatabase.datasets.raw import schema_bytes
 
 _TYPES = {
     "int": "integer",
@@ -65,12 +66,7 @@ def load(dsn: str, schema: Schema, manifest_dir: Path | None = None) -> dict[str
                     )
                 )
             conn.execute(sql.SQL("VACUUM ANALYZE {}").format(name))
-        row = conn.execute(
-            "SELECT sum(pg_total_relation_size(c.oid)) FROM pg_class c "
-            "JOIN pg_namespace n ON n.oid = c.relnamespace "
-            "WHERE n.nspname = %s AND c.relkind = 'r'",
-            (schema.name,),
-        ).fetchone()
+        size = schema_bytes(conn, schema.name)
 
     manifest = {
         "dataset": "synthetic",
@@ -79,7 +75,7 @@ def load(dsn: str, schema: Schema, manifest_dir: Path | None = None) -> dict[str
         "seed": schema.seed,
         "tables": {t.name: t.rows for t in schema.tables},
         "existing_indexes": {t.name: [list(i) for i in t.indexes] for t in schema.tables},
-        "bytes": int(row[0]) if row and row[0] else 0,
+        "bytes": size,
         "load_seconds": round(time.monotonic() - started, 1),
     }
     if manifest_dir is not None:
