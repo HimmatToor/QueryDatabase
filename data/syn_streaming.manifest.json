@@ -1,0 +1,32 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_streaming",
+  "domain": "streaming",
+  "seed": 2026,
+  "tables": {
+    "subscriber": 15093,
+    "show": 57791,
+    "genre": 30508,
+    "studio": 22336,
+    "device_type": 53303,
+    "play_session": 1326742,
+    "subscription": 488056,
+    "heartbeat": 914200
+  },
+  "existing_indexes": {
+    "subscriber": [],
+    "show": [],
+    "genre": [],
+    "studio": [],
+    "device_type": [],
+    "play_session": [],
+    "subscription": [
+      [
+        "device_type_id"
+      ]
+    ],
+    "heartbeat": []
+  },
+  "bytes": 342056960,
+  "load_seconds": 11.0
+}

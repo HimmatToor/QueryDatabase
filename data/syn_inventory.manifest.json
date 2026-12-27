@@ -1,0 +1,24 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_inventory",
+  "domain": "inventory",
+  "seed": 2026,
+  "tables": {
+    "warehouse": 192803,
+    "sku": 509,
+    "vendor": 66,
+    "bin": 31653,
+    "stock_move": 1372703,
+    "count_session": 1386655
+  },
+  "existing_indexes": {
+    "warehouse": [],
+    "sku": [],
+    "vendor": [],
+    "bin": [],
+    "stock_move": [],
+    "count_session": []
+  },
+  "bytes": 329449472,
+  "load_seconds": 11.6
+}

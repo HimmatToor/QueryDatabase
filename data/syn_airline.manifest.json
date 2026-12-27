@@ -1,0 +1,20 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_airline",
+  "domain": "airline",
+  "seed": 2026,
+  "tables": {
+    "passenger": 130900,
+    "airport": 259,
+    "flight_leg": 3400591,
+    "segment": 6000000
+  },
+  "existing_indexes": {
+    "passenger": [],
+    "airport": [],
+    "flight_leg": [],
+    "segment": []
+  },
+  "bytes": 922320896,
+  "load_seconds": 36.9
+}

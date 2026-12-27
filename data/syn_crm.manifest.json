@@ -1,0 +1,22 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_crm",
+  "domain": "crm",
+  "seed": 2026,
+  "tables": {
+    "lead": 40467,
+    "company": 791,
+    "sales_rep": 30957,
+    "opportunity": 1590449,
+    "quote_line": 3612962
+  },
+  "existing_indexes": {
+    "lead": [],
+    "company": [],
+    "sales_rep": [],
+    "opportunity": [],
+    "quote_line": []
+  },
+  "bytes": 582180864,
+  "load_seconds": 19.5
+}

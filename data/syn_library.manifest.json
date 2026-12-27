@@ -1,0 +1,28 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_library",
+  "domain": "library",
+  "seed": 2026,
+  "tables": {
+    "patron": 68924,
+    "title": 10569,
+    "author": 132761,
+    "branch_site": 460,
+    "publisher": 5781,
+    "loan_record": 636946,
+    "hold_request": 618978,
+    "renewal": 1343667
+  },
+  "existing_indexes": {
+    "patron": [],
+    "title": [],
+    "author": [],
+    "branch_site": [],
+    "publisher": [],
+    "loan_record": [],
+    "hold_request": [],
+    "renewal": []
+  },
+  "bytes": 348848128,
+  "load_seconds": 12.6
+}

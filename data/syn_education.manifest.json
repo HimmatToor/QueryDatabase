@@ -1,0 +1,30 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_education",
+  "domain": "education",
+  "seed": 2026,
+  "tables": {
+    "student": 9775,
+    "course": 22726,
+    "teacher": 67,
+    "campus": 11351,
+    "enrollment": 760703,
+    "exam_attempt": 1516967,
+    "assignment": 880872
+  },
+  "existing_indexes": {
+    "student": [],
+    "course": [],
+    "teacher": [],
+    "campus": [],
+    "enrollment": [],
+    "exam_attempt": [],
+    "assignment": [
+      [
+        "teacher_id"
+      ]
+    ]
+  },
+  "bytes": 488308736,
+  "load_seconds": 17.0
+}
