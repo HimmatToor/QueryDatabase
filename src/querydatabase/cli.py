@@ -9,6 +9,7 @@ import psycopg
 import typer
 
 from querydatabase import __version__
+from querydatabase.catalog import load_catalog
 from querydatabase.config import SANDBOX_SETTINGS, Settings
 from querydatabase.contracts import Analysis, IndexCandidate
 
@@ -78,6 +79,42 @@ def datagen_queries(
     queries.save(generated, path)
     shapes = Counter(q.shape for q in generated)
     typer.echo(f"{len(generated)} queries -> {path}  {dict(sorted(shapes.items()))}")
+
+
+@datagen_app.command("splits")
+def datagen_splits(seed: Annotated[int, typer.Option(help="Split seed.")] = 2026) -> None:
+    """Assign schemas to train/validation/test and write data/splits.manifest.json."""
+    from querydatabase.datagen import splits
+
+    manifest = splits.write_manifest(seed)
+    for name in ("train", "validation", "test"):
+        members = [s for s, v in manifest["splits"].items() if v == name]
+        typer.echo(f"{name:<10} {len(members):>2}  {' '.join(members)}")
+
+
+@datagen_app.command("leakage")
+def datagen_leakage(
+    out: Annotated[Path, typer.Option(help="Report path.")] = Path("results/phase3/leakage.json"),
+) -> None:
+    """Leakage test over every generated workload in data/queries/. Fails on any leak."""
+    from querydatabase.datagen import queries, splits
+
+    assignment = splits.load()
+    workloads = [queries.read(p) for p in sorted((DATA_DIR / "queries").glob("*.jsonl"))]
+    pairs = [(q.schema, q.sql) for workload in workloads for q in workload]
+    columns: dict[str, set[tuple[str, str]]] = {}
+    with psycopg.connect(Settings.from_env().sandbox_runner_dsn) as conn:
+        for schema in sorted({s for s, _ in pairs}):
+            catalog = load_catalog(conn, schema)
+            columns[schema] = {(t, c) for t, cols in catalog.items() for c in cols}
+    report = splits.leakage_report(assignment, columns, pairs)
+    _write_results(out, report)
+    typer.echo(
+        f"{'PASSED' if report['passed'] else 'FAILED'}: {report['queries']} queries, "
+        f"{report['templates']} templates, {report['templates_in_several_splits']} shared"
+    )
+    if not report["passed"]:
+        raise typer.Exit(1)
 
 
 @load_app.command("fixtures")
