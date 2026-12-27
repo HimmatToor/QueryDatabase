@@ -1,0 +1,94 @@
+{
+  "name": "filter_after_index",
+  "description": "Index on account_id finds 10k rows, the kind filter keeps 100 of them.",
+  "sql": "SELECT * FROM events WHERE account_id = 7 AND kind = 3",
+  "settings": {},
+  "expected": [
+    {
+      "kind": "filter_after_scan",
+      "node_type": "Bitmap Heap Scan",
+      "relation": "events"
+    }
+  ],
+  "explain": [
+    {
+      "Plan": {
+        "Node Type": "Bitmap Heap Scan",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Relation Name": "events",
+        "Alias": "events",
+        "Startup Cost": 109.47,
+        "Total Cost": 1343.76,
+        "Plan Rows": 99,
+        "Plan Width": 12,
+        "Actual Startup Time": 0.55,
+        "Actual Total Time": 2.81,
+        "Actual Rows": 100.0,
+        "Actual Loops": 1,
+        "Disabled": false,
+        "Recheck Cond": "(account_id = 7)",
+        "Rows Removed by Index Recheck": 0,
+        "Filter": "(kind = 3)",
+        "Rows Removed by Filter": 9900,
+        "Exact Heap Blocks": 1082,
+        "Lossy Heap Blocks": 0,
+        "Shared Hit Blocks": 1082,
+        "Shared Read Blocks": 10,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+          {
+            "Node Type": "Bitmap Index Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Index Name": "events_account_idx",
+            "Startup Cost": 0.0,
+            "Total Cost": 109.44,
+            "Plan Rows": 9753,
+            "Plan Width": 0,
+            "Actual Startup Time": 0.339,
+            "Actual Total Time": 0.34,
+            "Actual Rows": 10000.0,
+            "Actual Loops": 1,
+            "Disabled": false,
+            "Index Cond": "(account_id = 7)",
+            "Index Searches": 1,
+            "Shared Hit Blocks": 0,
+            "Shared Read Blocks": 10,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 35,
+        "Shared Read Blocks": 2,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.647,
+      "Triggers": [],
+      "Execution Time": 2.84
+    }
+  ]
+}

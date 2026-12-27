@@ -1,0 +1,95 @@
+{
+  "name": "disk_sort_filtered",
+  "description": "20% of rows sorted with 64kB work_mem.",
+  "sql": "SELECT * FROM orders WHERE status = 0 ORDER BY note",
+  "settings": {
+    "work_mem": "64kB"
+  },
+  "expected": [
+    {
+      "kind": "disk_sort",
+      "node_type": "Sort",
+      "relation": null
+    }
+  ],
+  "explain": [
+    {
+      "Plan": {
+        "Node Type": "Sort",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 11789.47,
+        "Total Cost": 11889.59,
+        "Plan Rows": 40047,
+        "Plan Width": 55,
+        "Actual Startup Time": 78.11,
+        "Actual Total Time": 87.499,
+        "Actual Rows": 40000.0,
+        "Actual Loops": 1,
+        "Disabled": false,
+        "Sort Key": [
+          "note"
+        ],
+        "Sort Method": "external merge",
+        "Sort Space Used": 2648,
+        "Sort Space Type": "Disk",
+        "Shared Hit Blocks": 2112,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 979,
+        "Temp Written Blocks": 1048,
+        "Plans": [
+          {
+            "Node Type": "Seq Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Relation Name": "orders",
+            "Alias": "orders",
+            "Startup Cost": 0.0,
+            "Total Cost": 4612.0,
+            "Plan Rows": 40047,
+            "Plan Width": 55,
+            "Actual Startup Time": 0.016,
+            "Actual Total Time": 13.629,
+            "Actual Rows": 40000.0,
+            "Actual Loops": 1,
+            "Disabled": false,
+            "Filter": "(status = 0)",
+            "Rows Removed by Filter": 160000,
+            "Shared Hit Blocks": 2112,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.066,
+      "Triggers": [],
+      "Execution Time": 89.553
+    }
+  ]
+}

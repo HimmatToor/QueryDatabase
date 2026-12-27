@@ -11,6 +11,7 @@ CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 
 CREATE ROLE qp_ddl LOGIN PASSWORD :'ddl_pw';
 GRANT CREATE ON SCHEMA public TO qp_ddl;
+GRANT CREATE ON DATABASE sandbox TO qp_ddl;  -- one schema per benchmark dataset
 
 CREATE ROLE qp_runner LOGIN PASSWORD :'runner_pw';
 GRANT pg_read_all_data TO qp_runner;
