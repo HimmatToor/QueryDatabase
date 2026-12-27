@@ -38,7 +38,14 @@ PostgreSQL index advisor: a fine-tuned LLM and rules propose indexes, a ranker o
 - Push the phase branch after each commit so work is backed up.
 
 ## Commands
-Add setup, test, lint and run commands here as they are created in phase 0.
+uv lives in `~/.local/bin`. Overrides for ports and passwords go in `.env` (see `.env.example`).
+- `make up`: build and start both databases, then run `querypilot doctor`
+- `make check`: ruff, mypy and unit tests (no database)
+- `make test-integration`: integration tests against the running sandbox
+- `make format`: auto-fix lint and formatting
+- `make down` / `make reset`: stop the databases; `reset` also deletes their data
+- `uv run querypilot --help`: CLI
+- App DB on `127.0.0.1:5433`, sandbox on `127.0.0.1:5434` (roles `qp_ddl`, `qp_runner`)
 
 ## Status
 Current phase: 0, not started. Update this line at each phase boundary.
