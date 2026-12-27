@@ -45,3 +45,11 @@ App data (jobs, results) and the sandbox are separate containers. Benchmarks nee
 ## 2026-12-27: Contracts are frozen and strict
 
 All contracts reject unknown fields and are immutable. Sequences are tuples, so `IndexCandidate` is hashable and deduplicates by `key` (which ignores `source` and `INCLUDE` order). Identifiers must be lower-case unquoted Postgres names; anything else is rejected instead of quoted, which keeps rendered DDL predictable and closes off injection through names.
+
+## 2026-12-27: Sandbox configuration
+
+Set at server start in `docker-compose.yml` and checked by `querypilot doctor` and the integration tests, so drift fails loudly. `autovacuum` is off for the whole sandbox rather than toggled per run: benchmark code runs `VACUUM ANALYZE` explicitly, and a background vacuum mid-measurement is exactly the noise the protocol exists to avoid. `io_method=worker` is the PG 18 default and works in every Docker VM; `io_uring` depends on the host kernel. `shared_buffers=1GB` inside a 4 GB container leaves room for the OS page cache, which Postgres also relies on.
+
+## 2026-12-27: Least-privilege sandbox roles
+
+`qp_ddl` owns benchmark tables, because `CREATE INDEX` requires ownership. `qp_runner` reads only (`pg_read_all_data`, read-only transactions by default) with a 30 s `statement_timeout`, so query runs cannot change data even if a bug passes them write SQL.

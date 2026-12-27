@@ -48,4 +48,4 @@ uv lives in `~/.local/bin`. Overrides for ports and passwords go in `.env` (see 
 - App DB on `127.0.0.1:5433`, sandbox on `127.0.0.1:5434` (roles `qp_ddl`, `qp_runner`)
 
 ## Status
-Current phase: 0, not started. Update this line at each phase boundary.
+Current phase: 0 complete (2026-12-27). Phase 1 (analyzer) not started.
