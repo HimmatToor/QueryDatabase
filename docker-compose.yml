@@ -1,0 +1,73 @@
+# Two separate instances: the app database (jobs, results) and the sandbox
+# where benchmarks run with a fixed config. Ports bind to localhost only.
+name: querypilot
+
+services:
+  app-db:
+    build: docker/postgres
+    image: querypilot-postgres:18
+    environment:
+      POSTGRES_USER: querypilot
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-querypilot}
+      POSTGRES_DB: querypilot
+    ports:
+      - "127.0.0.1:${APP_DB_PORT:-5433}:5432"
+    volumes:
+      - app-data:/var/lib/postgresql
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U querypilot -d querypilot"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  sandbox-db:
+    image: querypilot-postgres:18
+    depends_on:
+      - app-db  # app-db builds the shared image
+    environment:
+      POSTGRES_USER: sandbox_admin
+      POSTGRES_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:-querypilot}
+      POSTGRES_DB: sandbox
+      QP_DDL_PASSWORD: ${QP_DDL_PASSWORD:-querypilot}
+      QP_RUNNER_PASSWORD: ${QP_RUNNER_PASSWORD:-querypilot}
+    # Benchmark config (SPEC section 6). Change only with a decision record,
+    # since every value feeds environment_id.
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - jit=off
+      - -c
+      - max_parallel_workers_per_gather=0
+      - -c
+      - max_parallel_maintenance_workers=0
+      - -c
+      - autovacuum=off
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - io_method=worker
+    ports:
+      - "127.0.0.1:${SANDBOX_DB_PORT:-5434}:5432"
+    volumes:
+      - sandbox-data:/var/lib/postgresql
+      - ./docker/sandbox/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    shm_size: 1g
+    mem_limit: 4g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sandbox_admin -d sandbox"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  app-data:
+  sandbox-data:
