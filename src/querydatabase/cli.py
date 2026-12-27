@@ -1,15 +1,16 @@
 """Command-line entry point: `querydatabase <command>`."""
 
+import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import psycopg
 import typer
 
 from querydatabase import __version__
 from querydatabase.config import SANDBOX_SETTINGS, Settings
-from querydatabase.contracts import Analysis
+from querydatabase.contracts import Analysis, IndexCandidate
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="PostgreSQL index advisor.")
 load_app = typer.Typer(no_args_is_help=True, help="Load benchmark datasets into the sandbox.")
@@ -33,6 +34,160 @@ def load_tpch(
     counts = tpch.load(Settings.from_env().sandbox_ddl_dsn, sf, manifest_dir=DATA_DIR)
     for table, rows in counts.items():
         typer.echo(f"{table:<10} {rows:>10,}")
+
+
+@load_app.command("fixtures")
+def load_fixtures() -> None:
+    """Create the small deterministic tables in schema `fixtures` (replaces existing)."""
+    from querydatabase.datasets import fixtures
+
+    fixtures.load(Settings.from_env().sandbox_ddl_dsn)
+    typer.echo(f"loaded schema {fixtures.SCHEMA}")
+
+
+SqlOption = Annotated[Path, typer.Option("--sql", help="File with one SELECT.")]
+SchemaOption = Annotated[str, typer.Option(help="Schema the query runs against.")]
+SeedOption = Annotated[int, typer.Option(help="Seed for bootstrap resampling.")]
+OutOption = Annotated[Path | None, typer.Option("--out", help="Write results JSON here.")]
+
+
+def _write_results(path: Path | None, payload: dict[str, Any]) -> None:
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n")
+    typer.echo(f"\nwrote {path}")
+
+
+@app.command()
+def recommend(sql_file: SqlOption, schema: SchemaOption = "public") -> None:
+    """Rule candidates ranked by HypoPG estimated cost. Builds nothing; estimates only."""
+    from querydatabase.pipeline import recommend as run_recommend
+
+    with psycopg.connect(Settings.from_env().sandbox_runner_dsn, autocommit=True) as conn:
+        result = run_recommend(conn, sql_file.read_text(), schema)
+    typer.echo("HypoPG estimates (planner cost, not measured time):")
+    for e in result.estimates:
+        mark = "measure" if e.worth_measuring else "skip   "
+        typer.echo(f"  {mark} est. cost x{e.cost_ratio:<7.3f} {_describe(e.candidate)}")
+
+
+@app.command()
+def benchmark(
+    sql_file: SqlOption,
+    schema: SchemaOption = "public",
+    top: Annotated[int, typer.Option(help="How many HypoPG-ranked candidates to measure.")] = 3,
+    seed: SeedOption = 0,
+    out: OutOption = None,
+) -> None:
+    """Build the best candidates in the sandbox and measure them."""
+    from querydatabase.benchmark.stats import is_helpful
+    from querydatabase.pipeline import benchmark as run_benchmark
+
+    run = run_benchmark(
+        Settings.from_env().sandbox_ddl_dsn, sql_file.stem, sql_file.read_text(), schema, top, seed
+    )
+    typer.echo(f"environment {run.environment_id}")
+    verdicts = []
+    for m in run.measurements:
+        helpful = m.status == "ok" and is_helpful(m.baseline_ms, m.candidate_ms, m.ci_low or 0.0)
+        verdicts.append(helpful)
+        result = (
+            f"x{m.speedup:.2f} [{m.ci_low:.2f}, {m.ci_high:.2f}]"
+            if m.speedup is not None and m.ci_low is not None and m.ci_high is not None
+            else m.status
+        )
+        typer.echo(
+            f"  {'HELPFUL' if helpful else 'no     '} measured {result:<24} "
+            f"used={m.index_used!s:<5} {m.index_bytes / 1e6:.1f} MB  {_describe(m.candidate)}"
+        )
+    _write_results(
+        out,
+        {
+            "kind": "benchmark",
+            "query_id": sql_file.stem,
+            "schema": schema,
+            "seed": seed,
+            "protocol": _protocol(),
+            "environment_id": run.environment_id,
+            "environment": run.environment,
+            "hypopg_estimates": [
+                {
+                    "candidate": e.candidate.model_dump(mode="json"),
+                    "estimated_cost_ratio": e.cost_ratio,
+                    "used_in_plan": e.used,
+                }
+                for e in run.recommendation.estimates
+            ],
+            "measurements": [
+                m.model_dump(mode="json") | {"helpful": h}
+                for m, h in zip(run.measurements, verdicts, strict=True)
+            ],
+        },
+    )
+
+
+@app.command()
+def aa(
+    trials: Annotated[int, typer.Option(help="A/A trials per suite query.")] = 20,
+    seed: SeedOption = 0,
+    out: OutOption = None,
+) -> None:
+    """A/A test: build an index the query cannot use and check nothing looks helpful."""
+    from querydatabase.pipeline import aa_suite, aa_summary, aa_trials
+
+    settings = Settings.from_env()
+    per_query = []
+    everything = []
+    for position, (query_id, schema, query) in enumerate(aa_suite()):
+        env_id, decoy, measurements = aa_trials(
+            settings.sandbox_ddl_dsn, query_id, query, schema, trials, seed + 1000 * position
+        )
+        summary = aa_summary(measurements)
+        everything += measurements
+        typer.echo(f"{query_id:<22} decoy {_describe(decoy):<40} {summary}")
+        per_query.append(
+            {
+                "query_id": query_id,
+                "decoy": decoy.model_dump(mode="json"),
+                "environment_id": env_id,
+                "summary": summary,
+                "measurements": [m.model_dump(mode="json") for m in measurements],
+            }
+        )
+    overall = aa_summary(everything)
+    typer.echo(f"\noverall {overall}")
+    _write_results(
+        out,
+        {
+            "kind": "aa_test",
+            "seed": seed,
+            "trials_per_query": trials,
+            "protocol": _protocol(),
+            "summary": overall,
+            "queries": per_query,
+        },
+    )
+
+
+def _describe(candidate: IndexCandidate) -> str:
+    include = f" INCLUDE ({', '.join(candidate.include)})" if candidate.include else ""
+    return f"{candidate.table}({', '.join(candidate.columns)}){include}"
+
+
+def _protocol() -> dict[str, Any]:
+    from querydatabase.benchmark import runner, stats
+
+    return {
+        "warmup_runs": runner.WARMUP_RUNS,
+        "measured_runs": runner.MEASURED_RUNS,
+        "max_attempts": runner.MAX_ATTEMPTS,
+        "max_baseline_drift": stats.MAX_BASELINE_DRIFT,
+        "min_speedup": stats.MIN_SPEEDUP,
+        "min_saved_ms": stats.MIN_SAVED_MS,
+        "confidence": stats.CONFIDENCE,
+        "resamples": stats.RESAMPLES,
+    }
 
 
 @app.command()
