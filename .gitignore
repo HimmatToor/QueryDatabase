@@ -36,3 +36,7 @@ web/dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Local working docs, not published
+CLAUDE.md
+SPEC.md

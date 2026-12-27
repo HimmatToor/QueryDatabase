@@ -4,7 +4,7 @@ A PostgreSQL index advisor that proves its recommendations. Rules and a fine-tun
 
 **Models propose, Postgres decides.** Every speedup shown is measured; estimates are labelled as estimates.
 
-Status: early development (phase 0). See [SPEC.md](SPEC.md) for the design and [docs/decisions.md](docs/decisions.md) for the reasoning behind it.
+Status: early development (phase 0). See [docs/decisions.md](docs/decisions.md) for the design decisions and the reasoning behind them.
 
 ## Quick start
 
