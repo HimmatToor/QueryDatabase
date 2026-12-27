@@ -87,10 +87,33 @@ def test_misestimate_needs_ratio_and_size() -> None:
 
 
 def test_overestimate_below_limit_is_expected() -> None:
-    sort = node("Sort", rows=10, plan_rows=200_000)
-    assert kinds(node("Limit", Plans=[sort])) == []
-    underestimate = node("Sort", rows=5_000, plan_rows=10)
+    scan = node("Seq Scan", rows=10, plan_rows=200_000)
+    assert kinds(node("Limit", Plans=[scan])) == []
+    underestimate = node("Seq Scan", rows=5_000, plan_rows=10)
     assert kinds(node("Limit", Plans=[underestimate])) == ["row_misestimate"]
+
+
+def test_sort_shields_children_from_limit() -> None:
+    # The sort reads its whole input, so the scan's overestimate is real (TPC-H Q18).
+    scan = node("Seq Scan", rows=35, plan_rows=160_000)
+    limit = node("Limit", Plans=[node("Sort", rows=5, plan_rows=100, Plans=[scan])])
+    [finding] = findings(limit)
+    assert finding.node_id == "0.0.0"
+
+
+def test_final_aggregate_misestimate_is_ignored() -> None:
+    # Group count is off but no plan choice depends on it (TPC-H Q7).
+    scan = node("Seq Scan", rows=600, plan_rows=600)
+    assert kinds(node("Aggregate", rows=4, plan_rows=611, Plans=[scan])) == []
+
+
+def test_aggregate_below_join_counts() -> None:
+    agg = node(
+        "Aggregate", rows=5_000, plan_rows=10, **{"Parent Relationship": "Inner", "Plans": []}
+    )
+    outer = node("Seq Scan", **{"Parent Relationship": "Outer"})
+    [finding] = findings(node("Hash Join", Plans=[outer, agg]))
+    assert finding.node_id == "0.1"
 
 
 def test_overestimate_on_semi_join_inner_is_expected() -> None:

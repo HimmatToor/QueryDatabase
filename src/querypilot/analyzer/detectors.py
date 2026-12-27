@@ -15,6 +15,7 @@ NESTED_LOOP_MIN_INNER_LOOPS = 1_000
 INDEX_SCANS = {"Index Scan", "Index Only Scan", "Bitmap Index Scan"}
 FILTERED_INDEX_SCANS = {"Index Scan", "Index Only Scan", "Bitmap Heap Scan"}
 SORTS = {"Sort", "Incremental Sort"}
+JOINS = {"Nested Loop", "Hash Join", "Merge Join"}
 
 
 def detect(plan: AnalyzedPlan) -> list[PlanFinding]:
@@ -90,9 +91,18 @@ def _bitmap_index(node: PlanNode) -> str | None:
     return next((n.index_name for n in node.walk() if n.index_name), None)
 
 
-def _stops_early(parent: PlanNode, child: PlanNode) -> bool:
-    """Whether the parent may stop pulling rows from this child before it is exhausted."""
-    if parent.node_type == "Limit":
+def _stops_early(parent: PlanNode, child: PlanNode, inherited: bool) -> bool:
+    """Whether the child may be stopped before it is exhausted.
+
+    Limit and the inner side of semi/anti joins stop early. Nodes that consume their
+    whole input before returning anything (sorts, hashes, plain or hashed aggregates)
+    shield their children from an early stop above them.
+    """
+    if parent.node_type in {"Sort", "Hash"} or (
+        parent.node_type == "Aggregate" and parent.details.get("Strategy") in {"Plain", "Hashed"}
+    ):
+        return False
+    if inherited or parent.node_type == "Limit":
         return True
     return child.parent_relationship == "Inner" and parent.details.get("Join Type") in {
         "Semi",
@@ -103,19 +113,28 @@ def _stops_early(parent: PlanNode, child: PlanNode) -> bool:
 def _misestimates(root: PlanNode, total: float) -> Iterator[PlanFinding]:
     """Flag the deepest misestimated nodes; their parents inherit the error.
 
-    Below a Limit or the inner side of a semi/anti join, a node may legitimately
-    return fewer rows than estimated, so only underestimates count there.
+    Only nodes whose estimate drives a plan choice count: scans (their own access
+    path) and anything with a join above it. A misestimated final aggregate changes
+    nothing. Nodes that may stop early only count underestimates.
     """
 
-    def visit(node: PlanNode, may_stop_early: bool) -> tuple[list[PlanFinding], bool]:
+    def visit(
+        node: PlanNode, may_stop_early: bool, below_join: bool
+    ) -> tuple[list[PlanFinding], bool]:
         found: list[PlanFinding] = []
         child_flagged = False
         for child in node.children:
-            child_found, flagged = visit(child, may_stop_early or _stops_early(node, child))
+            child_found, flagged = visit(
+                child,
+                _stops_early(node, child, may_stop_early),
+                below_join or node.node_type in JOINS,
+            )
             found += child_found
             child_flagged = child_flagged or flagged
         if child_flagged or not _executed(node):
             return found, child_flagged
+        if not (below_join or node.node_type.endswith("Scan")):
+            return found, False
         estimated, actual = node.plan_rows, node.actual_rows or 0.0
         ratio = max(estimated, actual) / max(min(estimated, actual), 1.0)
         if may_stop_early and actual < estimated:
@@ -138,7 +157,7 @@ def _misestimates(root: PlanNode, total: float) -> Iterator[PlanFinding]:
             return found, True
         return found, False
 
-    yield from visit(root, may_stop_early=False)[0]
+    yield from visit(root, may_stop_early=False, below_join=False)[0]
 
 
 def _disk_sorts(root: PlanNode, total: float) -> Iterator[PlanFinding]:

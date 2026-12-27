@@ -66,7 +66,7 @@ Thresholds live at the top of `analyzer/detectors.py`. Severity is exclusive tim
 |---|---|
 | `seq_scan` | Filtered sequential scan reading at least 10k rows per loop and keeping under 5% |
 | `filter_after_scan` | Index or bitmap scan where filter plus recheck removes at least 10x the rows returned, and at least 1,000 rows in total |
-| `row_misestimate` | Estimated vs actual rows per loop differ by at least 10x, the larger is at least 100, and no child is already flagged (misestimates cascade upward). Below a `Limit` or on the inner side of a semi/anti join, only underestimates count, because those nodes stop early by design (found by the `top_n_no_index` fixture) |
+| `row_misestimate` | Estimated vs actual rows per loop differ by at least 10x, the larger is at least 100, and no child is already flagged (misestimates cascade upward). Below a `Limit` or on the inner side of a semi/anti join, only underestimates count, because those nodes stop early by design (found by the `top_n_no_index` fixture); sorts, hashes and plain/hashed aggregates read all input, so they end that zone (found on TPC-H Q18). Only scans and nodes below a join are flagged, since nothing chooses a plan from a final aggregate's group count (TPC-H Q7 and Q8) |
 | `disk_sort` | Sort or incremental sort with `Sort Space Type = Disk` |
 | `nested_loop_blowup` | Nested loop whose inner side runs at least 1,000 times with no index scan in it |
 
