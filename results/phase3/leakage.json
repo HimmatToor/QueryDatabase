@@ -1,7 +1,7 @@
 {
   "passed": true,
-  "queries": 1800,
-  "templates": 1763,
+  "queries": 7913,
+  "templates": 7654,
   "schemas_without_split": [],
   "templates_in_several_splits": 0,
   "similar_schemas_across_splits": [],
