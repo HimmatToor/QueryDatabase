@@ -1,0 +1,1322 @@
+{
+  "summary": {
+    "records": 200,
+    "schemas": {
+      "syn_clinic": 30,
+      "syn_banking": 30,
+      "syn_commerce": 30,
+      "syn_energy": 30,
+      "syn_telemetry": 30,
+      "tpch_sf1": 50
+    },
+    "status": {
+      "labelled": 180,
+      "skipped_fast": 20
+    },
+    "labelled": 180,
+    "fast_share_of_labelled": 0.10555555555555556,
+    "index_helps_share": 0.6166666666666667,
+    "no_index_helps_share_at_least_5ms": 0.3105590062111801,
+    "fast_threshold_ms": 5.0,
+    "seconds_per_record": {
+      "min": 0.005979755020234734,
+      "p25": 1.0598123309900984,
+      "median": 6.585269542498281,
+      "p75": 24.59101626498159,
+      "p90": 63.07781442900887,
+      "max": 631.116637323983,
+      "mean": 25.63364140638994
+    },
+    "total_hours": 1.4240911892438857,
+    "projected_hours_for_planned": 28.481823784877715,
+    "planned_queries": 4000,
+    "probe_ms": {
+      "min": 1.0453849681653082,
+      "p25": 7.122111972421408,
+      "median": 42.10465998039581,
+      "p75": 185.24847098160535,
+      "p90": 582.7085970086046,
+      "max": 8663.253124977928,
+      "mean": 247.07192607864272
+    },
+    "best_speedup": {
+      "min": 1.203804295821862,
+      "p25": 2.615018653647001,
+      "median": 9.49880249909658,
+      "p75": 39.29245609605352,
+      "p90": 113.00361207642705,
+      "max": 852.0709945351862,
+      "mean": 46.563898309761754
+    },
+    "helpful_candidates_per_improvable_query": {
+      "min": 1.0,
+      "p25": 2.0,
+      "median": 4.0,
+      "p75": 5.0,
+      "p90": 7.0,
+      "max": 10.0,
+      "mean": 3.990990990990991
+    },
+    "best_index_origin": {
+      "random": 49,
+      "rule": 62
+    },
+    "hypopg_top_is_measured_best": 0.5135135135135135,
+    "measured_best_hypopg_rank": {
+      "1": 57,
+      "2": 30,
+      "3": 13,
+      "4": 6,
+      "5": 4,
+      "6": 1
+    },
+    "measurement_status": {
+      "ok": 908,
+      "unstable": 5
+    },
+    "by_shape": {
+      "aggregate": {
+        "labelled": 31,
+        "index_helps_share": 0.3870967741935484
+      },
+      "conjunction": {
+        "labelled": 31,
+        "index_helps_share": 0.7419354838709677
+      },
+      "exists": {
+        "labelled": 7,
+        "index_helps_share": 0.5714285714285714
+      },
+      "in_list": {
+        "labelled": 12,
+        "index_helps_share": 0.6666666666666666
+      },
+      "join": {
+        "labelled": 23,
+        "index_helps_share": 0.6956521739130435
+      },
+      "join_chain": {
+        "labelled": 17,
+        "index_helps_share": 0.7058823529411765
+      },
+      "like_prefix": {
+        "labelled": 11,
+        "index_helps_share": 0.0
+      },
+      "null_check": {
+        "labelled": 6,
+        "index_helps_share": 1.0
+      },
+      "point": {
+        "labelled": 22,
+        "index_helps_share": 0.6818181818181818
+      },
+      "top_n": {
+        "labelled": 20,
+        "index_helps_share": 0.75
+      }
+    }
+  },
+  "samples": [
+    {
+      "query_id": "syn_clinic-0002",
+      "shape": "aggregate",
+      "sql": "SELECT t0.level, count(*), sum(t0.value) FROM prescription t0 WHERE t0.doctor_id = 13 GROUP BY t0.level",
+      "probe_ms": 21.455276000779122,
+      "label": {
+        "index": {
+          "schema_name": "syn_clinic",
+          "table": "prescription",
+          "columns": [
+            "level",
+            "doctor_id",
+            "value"
+          ],
+          "include": [],
+          "source": "rule"
+        },
+        "speedup": 4.368559014370353,
+        "helpful_count": 2
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "doctor_id"
+            ],
+            "include": [
+              "level",
+              "value"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 3.196352292051662,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "level",
+              "doctor_id",
+              "value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 4.368559014370353,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "value",
+              "level"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9961091874503758,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9894623973053972,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0003",
+      "shape": "conjunction",
+      "sql": "SELECT count(*) FROM prescription t0 WHERE t0.doctor_id = 1 AND t0.class_code = 8",
+      "probe_ms": 417.4784260103479,
+      "label": {
+        "index": {
+          "schema_name": "syn_clinic",
+          "table": "prescription",
+          "columns": [
+            "class_code",
+            "doctor_id"
+          ],
+          "include": [],
+          "source": "rule"
+        },
+        "speedup": 21.938079465824025,
+        "helpful_count": 5
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "class_code",
+              "doctor_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 21.938079465824025,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "doctor_id",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 21.807482277843434,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "class_code"
+            ],
+            "include": [
+              "doctor_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 4.948396280886016,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "doctor_id"
+            ],
+            "include": [
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 3.622112467253184,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.2839850750282844,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "doctor_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "unstable",
+          "speedup": null,
+          "index_used": true
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0004",
+      "shape": "aggregate",
+      "sql": "SELECT t0.patient_id, count(*), sum(t0.value) FROM visit t0 WHERE t0.class_code = 0 GROUP BY t0.patient_id",
+      "probe_ms": 582.7085970086046,
+      "label": {
+        "index": {
+          "schema_name": "syn_clinic",
+          "table": "visit",
+          "columns": [
+            "class_code"
+          ],
+          "include": [
+            "patient_id",
+            "value"
+          ],
+          "source": "rule"
+        },
+        "speedup": 1.3557222933078357,
+        "helpful_count": 1
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "visit",
+            "columns": [
+              "class_code"
+            ],
+            "include": [
+              "patient_id",
+              "value"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.3557222933078357,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "visit",
+            "columns": [
+              "value",
+              "patient_id"
+            ],
+            "include": [
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.995376788147638,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "visit",
+            "columns": [
+              "patient_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9175169764026849,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0005",
+      "shape": "point",
+      "sql": "SELECT t0.state, t0.value, t0.level FROM admission t0 WHERE t0.doctor_id = 8",
+      "probe_ms": 278.3736340352334,
+      "label": {
+        "index": {
+          "schema_name": "syn_clinic",
+          "table": "admission",
+          "columns": [
+            "doctor_id",
+            "state",
+            "value"
+          ],
+          "include": [
+            "level"
+          ],
+          "source": "rule"
+        },
+        "speedup": 3.554114891719289,
+        "helpful_count": 5
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "doctor_id"
+            ],
+            "include": [
+              "state",
+              "value",
+              "level"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 3.457688794552712,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "doctor_id",
+              "state",
+              "value"
+            ],
+            "include": [
+              "level"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 3.554114891719289,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "doctor_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.148934933271476,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "level",
+              "doctor_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.296054910925849,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "doctor_id",
+              "state"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.2808440559700385,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "state"
+            ],
+            "include": [
+              "doctor_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0325597167715783,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0219812446572085,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0007",
+      "shape": "conjunction",
+      "sql": "SELECT t0.value, t0.state, t0.patient_id, t0.class_code FROM admission t0 WHERE t0.level = 8 AND t0.logged_at >= '2025-06-20'::date AND t0.completed_at BETWEEN '2025-07-28'::date AND '2025-11-13'::date",
+      "probe_ms": 124.27632603794336,
+      "label": {
+        "index": {
+          "schema_name": "syn_clinic",
+          "table": "admission",
+          "columns": [
+            "level",
+            "logged_at"
+          ],
+          "include": [],
+          "source": "rule"
+        },
+        "speedup": 2.554255233249206,
+        "helpful_count": 5
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "level",
+              "logged_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.554255233249206,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "level"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.458222215771418,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "completed_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.8288707134660898,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "state",
+              "class_code",
+              "completed_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.7522042737770416,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "logged_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2297994155875245,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "logged_at",
+              "patient_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.1455182391668741,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "class_code",
+              "logged_at",
+              "patient_id"
+            ],
+            "include": [
+              "level",
+              "state"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.1079832474253146,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9946517675185156,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "patient_id",
+              "value"
+            ],
+            "include": [
+              "state",
+              "completed_at"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9900883881330602,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0008",
+      "shape": "top_n",
+      "sql": "SELECT t0.value FROM admission t0 WHERE t0.patient_id = 12531 ORDER BY t0.value ASC LIMIT 100",
+      "probe_ms": 76.53290196321905,
+      "label": {
+        "index": {
+          "schema_name": "syn_clinic",
+          "table": "admission",
+          "columns": [
+            "patient_id"
+          ],
+          "include": [
+            "value"
+          ],
+          "source": "rule"
+        },
+        "speedup": 56.77608064351332,
+        "helpful_count": 3
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "patient_id",
+              "value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 46.360238129247705,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "patient_id"
+            ],
+            "include": [
+              "value"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 56.77608064351332,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "patient_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 38.6751579346664,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "value"
+            ],
+            "include": [
+              "patient_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9826328691104517,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "admission",
+            "columns": [
+              "value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.976689466690796,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0000",
+      "shape": "top_n",
+      "sql": "SELECT t0.handle, t0.verified, t0.id, t0.class_code FROM patient t0 WHERE t0.zone_id = 22 ORDER BY t0.rating ASC LIMIT 20",
+      "probe_ms": 7.280619989614934,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "zone_id",
+              "rating"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.9912954336568511,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "zone_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.4142619760704866,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "zone_id",
+              "class_code",
+              "rating"
+            ],
+            "include": [
+              "handle"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.937418620937514,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "zone_id",
+              "id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.631480286879409,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "rating"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.620398524950155,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9434721647271468,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.1346477422822219,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0001",
+      "shape": "point",
+      "sql": "SELECT t0.state, t0.class_code, t0.patient_id, t0.logged_at FROM prescription t0 WHERE t0.logged_at BETWEEN '2021-10-27 20:09:44'::timestamp AND '2024-07-13 14:34:23'::timestamp",
+      "probe_ms": 1112.3355880263261,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "logged_at"
+            ],
+            "include": [
+              "state",
+              "class_code",
+              "patient_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0957001268761568,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "state",
+              "logged_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0040529305820436,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "state",
+              "class_code",
+              "patient_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0599605088631667,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0006",
+      "shape": "exists",
+      "sql": "SELECT count(*) FROM patient p WHERE p.handle = '1fd8dab87580' AND NOT EXISTS (SELECT 1 FROM prescription c WHERE c.patient_id = p.id AND c.doctor_id = 15)",
+      "probe_ms": 15.486688003875315,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle"
+            ],
+            "include": [
+              "id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0698080011357078,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle",
+              "id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.4990296492155748,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.3710593454976427,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "patient_id",
+              "doctor_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.6249111334497794,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "patient_id"
+            ],
+            "include": [
+              "doctor_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.5620003926375094,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "id",
+              "handle"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.00734199959513,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "doctor_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.001305059137666,
+          "index_used": true
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0014",
+      "shape": "aggregate",
+      "sql": "SELECT t0.state, count(*), sum(t0.value) FROM visit t0 GROUP BY t0.state",
+      "probe_ms": 345.0580239878036,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "visit",
+            "columns": [
+              "state"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.00792564164527,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "visit",
+            "columns": [
+              "value",
+              "state"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0192409992050122,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0015",
+      "shape": "like_prefix",
+      "sql": "SELECT count(*) FROM prescription t0 WHERE t0.note LIKE '8%'",
+      "probe_ms": 85.35962697351351,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "prescription",
+            "columns": [
+              "note"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9972395732385536,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_clinic-0016",
+      "shape": "conjunction",
+      "sql": "SELECT t0.rating, t0.zone_id FROM patient t0 WHERE t0.zone_id = 78 AND t0.handle = '565be134416a' AND t0.class_code = 0",
+      "probe_ms": 2.104697050526738,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle",
+              "zone_id",
+              "class_code"
+            ],
+            "include": [
+              "rating"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.094530202762722,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle",
+              "zone_id",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.087424417237759,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.0643783187730698,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "zone_id",
+              "handle",
+              "rating"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.9836208498471564,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle",
+              "rating"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.138459691985881,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "handle",
+              "zone_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.0204905494380476,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "zone_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.8719572559668838,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "zone_id"
+            ],
+            "include": [
+              "handle",
+              "rating"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.7583430152954183,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.058376328463859,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_clinic",
+            "table": "patient",
+            "columns": [
+              "rating",
+              "handle"
+            ],
+            "include": [
+              "zone_id",
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.082194918604744,
+          "index_used": false
+        }
+      ]
+    }
+  ]
+}
