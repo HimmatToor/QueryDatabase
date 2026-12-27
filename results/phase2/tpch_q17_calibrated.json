@@ -1,0 +1,302 @@
+{
+  "kind": "benchmark",
+  "query_id": "q17",
+  "schema": "tpch",
+  "seed": 1,
+  "protocol": {
+    "warmup_runs": 2,
+    "measured_runs": 7,
+    "max_attempts": 3,
+    "max_baseline_drift": 0.1,
+    "min_drift_ms": 1.0,
+    "min_profile_ms": 1.0,
+    "min_speedup": 1.2,
+    "min_saved_ms": 5.0,
+    "confidence": 0.95,
+    "resamples": 10000
+  },
+  "noise_profile": {
+    "model": "sigma_log = sqrt((absolute_ms / t)^2 + relative^2)",
+    "absolute_ms": 0.8050287352710364,
+    "relative": 0.010300491353453595,
+    "pass_pairs": 100,
+    "source": "results/phase2/aa_test.json",
+    "source_environment_ids": [
+      "6a729d8bb8986d24",
+      "9bd369a054f2e22a"
+    ],
+    "path": "results/noise_profile.json"
+  },
+  "environment_id": "6a729d8bb8986d24",
+  "environment": {
+    "postgres": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "hypopg": "1.4.6",
+    "settings": {
+      "jit": "off",
+      "max_parallel_workers_per_gather": "0",
+      "max_parallel_maintenance_workers": "0",
+      "autovacuum": "off",
+      "shared_buffers": "1GB",
+      "work_mem": "64MB",
+      "io_method": "worker",
+      "effective_cache_size": "3GB",
+      "random_page_cost": "4"
+    },
+    "dataset": {
+      "schema": "tpch",
+      "relations": [
+        [
+          "customer",
+          15000,
+          361
+        ],
+        [
+          "customer_pkey",
+          15000,
+          43
+        ],
+        [
+          "lineitem",
+          600572,
+          11288
+        ],
+        [
+          "lineitem_pkey",
+          600572,
+          1649
+        ],
+        [
+          "nation",
+          25,
+          1
+        ],
+        [
+          "nation_pkey",
+          25,
+          2
+        ],
+        [
+          "orders",
+          150000,
+          2648
+        ],
+        [
+          "orders_pkey",
+          150000,
+          414
+        ],
+        [
+          "part",
+          20000,
+          416
+        ],
+        [
+          "part_pkey",
+          20000,
+          57
+        ],
+        [
+          "partsupp",
+          80000,
+          1816
+        ],
+        [
+          "partsupp_pkey",
+          80000,
+          221
+        ],
+        [
+          "region",
+          5,
+          1
+        ],
+        [
+          "region_pkey",
+          5,
+          2
+        ],
+        [
+          "supplier",
+          1000,
+          23
+        ],
+        [
+          "supplier_pkey",
+          1000,
+          5
+        ]
+      ]
+    },
+    "host": {
+      "platform": "macOS-26.6.2-x86_64-i386-64bit",
+      "machine": "x86_64",
+      "cpus": 8
+    },
+    "statement_timeout_ms": 30000
+  },
+  "hypopg_estimates": [
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_partkey"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.10016471567212884,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_container",
+          "p_brand"
+        ],
+        "include": [
+          "p_partkey"
+        ],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9965905277285836,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_container",
+          "p_brand"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9968644997372788,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_container"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9987411549948696,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_brand"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9987581156257279,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_quantity"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 1.0,
+      "used_in_plan": false
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_partkey",
+          "p_container",
+          "p_brand"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 1.0,
+      "used_in_plan": false
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_quantity"
+        ],
+        "include": [
+          "l_partkey",
+          "l_extendedprice"
+        ],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 1.0,
+      "used_in_plan": false
+    }
+  ],
+  "measurements": [
+    {
+      "query_id": "q17",
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_partkey"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "status": "ok",
+      "baseline_ms": [
+        16640.417734975927,
+        16501.3493479928,
+        16654.437700985,
+        16647.126507014036,
+        16759.585583000444,
+        17030.455906002317,
+        17022.85629999824,
+        16631.686268025078,
+        16654.388819995802,
+        16827.21436099382,
+        16602.4281050195,
+        16544.64578803163,
+        16590.212361945305,
+        16836.020959017333
+      ],
+      "baseline_basis": "pooled",
+      "candidate_ms": [
+        55.12583599193022,
+        56.34458997519687,
+        59.53732295893133,
+        55.224230978637934,
+        56.00907700136304,
+        58.58395301038399,
+        57.649063994176686
+      ],
+      "speedup": 295.51652910837856,
+      "ci_low": 279.806058991924,
+      "ci_high": 308.62398186382984,
+      "index_used": true,
+      "index_bytes": 4530176,
+      "build_ms": 290.3358780313283,
+      "attempts": 1,
+      "environment_id": "6a729d8bb8986d24",
+      "helpful": true
+    }
+  ]
+}
