@@ -15,6 +15,8 @@ from querydatabase.contracts import Analysis, IndexCandidate
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="PostgreSQL index advisor.")
 load_app = typer.Typer(no_args_is_help=True, help="Load benchmark datasets into the sandbox.")
 app.add_typer(load_app, name="load")
+datagen_app = typer.Typer(no_args_is_help=True, help="Generate dataset workloads.")
+app.add_typer(datagen_app, name="datagen")
 
 DATA_DIR = Path("data")
 
@@ -55,6 +57,27 @@ def load_synthetic(
         manifest = synthetic.load(dsn, generate(domain, seed, scale), manifest_dir=DATA_DIR)
         size = manifest["bytes"] / 1e9
         typer.echo(f"{manifest['schema']:<22} {size:5.2f} GB  {manifest['load_seconds']:6.1f} s")
+
+
+@datagen_app.command("queries")
+def datagen_queries(
+    schema: Annotated[str, typer.Option(help="Loaded schema, e.g. syn_clinic or tpch.")],
+    count: Annotated[int, typer.Option(help="Number of distinct queries.")] = 200,
+    seed: Annotated[int, typer.Option(help="Generator seed.")] = 2026,
+) -> None:
+    """Generate a query workload for a loaded schema into data/queries/<schema>.jsonl."""
+    from collections import Counter
+
+    from querydatabase.datagen import queries
+    from querydatabase.datasets import tpch
+
+    fks = [queries.ForeignKey(*k) for k in tpch.FOREIGN_KEYS] if schema == tpch.SCHEMA else None
+    with psycopg.connect(Settings.from_env().sandbox_runner_dsn, autocommit=True) as conn:
+        generated = queries.generate(conn, schema, count, seed, fks)
+    path = DATA_DIR / "queries" / f"{schema}.jsonl"
+    queries.save(generated, path)
+    shapes = Counter(q.shape for q in generated)
+    typer.echo(f"{len(generated)} queries -> {path}  {dict(sorted(shapes.items()))}")
 
 
 @load_app.command("fixtures")
