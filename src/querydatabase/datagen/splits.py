@@ -23,7 +23,7 @@ MANIFEST = Path("data/splits.manifest.json")
 VALIDATION_SCHEMAS = 3
 TEST_SCHEMAS = 3
 MAX_SCHEMA_SIMILARITY = 0.5
-FIXED = {"tpch": "train", "job": "test", "stackexchange": "test"}
+FIXED = {"tpch_sf1": "train", "job": "test", "stackexchange": "test"}
 
 
 def assign(seed: int = 2026) -> dict[str, Split]:

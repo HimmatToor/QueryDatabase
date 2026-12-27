@@ -28,6 +28,6 @@
     "syn_streaming": "train",
     "syn_telemetry": "train",
     "syn_ticketing": "train",
-    "tpch": "train"
+    "tpch_sf1": "train"
   }
 }

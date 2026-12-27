@@ -8,7 +8,7 @@ def test_assignment_is_seeded_and_sized() -> None:
     assert splits == assign(2026)
     synthetic = Counter(v for k, v in splits.items() if k.startswith("syn_"))
     assert synthetic == {"train": 18, "validation": 3, "test": 3}
-    assert splits["tpch"] == "train"
+    assert splits["tpch_sf1"] == "train"
     assert splits["job"] == splits["stackexchange"] == "test"
     assert assign(2026) != assign(7)
 

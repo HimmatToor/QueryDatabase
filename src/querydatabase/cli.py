@@ -30,11 +30,12 @@ def main() -> None:
 @load_app.command("tpch")
 def load_tpch(
     sf: Annotated[float, typer.Option(help="TPC-H scale factor (1 is about 1 GB).")] = 0.1,
+    schema: Annotated[str, typer.Option(help="Target schema; the dataset uses tpch_sf1.")] = "tpch",
 ) -> None:
-    """Generate TPC-H locally and load it into schema `tpch` (replaces existing data)."""
+    """Generate TPC-H locally and load it into a schema (replaces existing data)."""
     from querydatabase.datasets import tpch
 
-    counts = tpch.load(Settings.from_env().sandbox_ddl_dsn, sf, manifest_dir=DATA_DIR)
+    counts = tpch.load(Settings.from_env().sandbox_ddl_dsn, sf, DATA_DIR, schema)
     for table, rows in counts.items():
         typer.echo(f"{table:<10} {rows:>10,}")
 
@@ -72,7 +73,8 @@ def datagen_queries(
     from querydatabase.datagen import queries
     from querydatabase.datasets import tpch
 
-    fks = [queries.ForeignKey(*k) for k in tpch.FOREIGN_KEYS] if schema == tpch.SCHEMA else None
+    is_tpch = schema.startswith(tpch.SCHEMA)
+    fks = [queries.ForeignKey(*k) for k in tpch.FOREIGN_KEYS] if is_tpch else None
     with psycopg.connect(Settings.from_env().sandbox_runner_dsn, autocommit=True) as conn:
         generated = queries.generate(conn, schema, count, seed, fks)
     path = DATA_DIR / "queries" / f"{schema}.jsonl"
