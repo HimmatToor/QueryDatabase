@@ -36,6 +36,27 @@ def load_tpch(
         typer.echo(f"{table:<10} {rows:>10,}")
 
 
+@load_app.command("synthetic")
+def load_synthetic(
+    domains: Annotated[
+        list[str] | None, typer.Argument(help="Domains to load, e.g. clinic banking. Default: all.")
+    ] = None,
+    seed: Annotated[int, typer.Option(help="Generator seed.")] = 2026,
+    scale: Annotated[float, typer.Option(help="Row-count scale; 1.0 for the dataset.")] = 1.0,
+) -> None:
+    """Generate synthetic schemas (syn_<domain>) and load them into the sandbox."""
+    from querydatabase.datagen.schemas import DOMAINS, generate
+    from querydatabase.datasets import synthetic
+
+    dsn = Settings.from_env().sandbox_ddl_dsn
+    for domain in domains or list(DOMAINS):
+        if domain not in DOMAINS:
+            raise typer.BadParameter(f"unknown domain {domain!r}")
+        manifest = synthetic.load(dsn, generate(domain, seed, scale), manifest_dir=DATA_DIR)
+        size = manifest["bytes"] / 1e9
+        typer.echo(f"{manifest['schema']:<22} {size:5.2f} GB  {manifest['load_seconds']:6.1f} s")
+
+
 @load_app.command("fixtures")
 def load_fixtures() -> None:
     """Create the small deterministic tables in schema `fixtures` (replaces existing)."""
