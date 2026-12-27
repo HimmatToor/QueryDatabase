@@ -79,3 +79,23 @@ Writing plan JSON by hand produces plans Postgres would never emit. Each fixture
 ## 2026-12-27: TPC-H via DuckDB
 
 DuckDB's `tpch` extension runs the official `dbgen` logic in-process, so there is no C toolchain to build. Data is generated locally and never committed. Tables get primary keys only, so the advisor has real work to do. Q15 uses its standard CTE variant because the view variant needs DDL in the read-only runner role.
+
+## 2026-12-27: Benchmark indexes live only inside a transaction
+
+A candidate pass opens a transaction, runs `CREATE INDEX` and `ANALYZE` as `qp_ddl`, switches to `SET LOCAL ROLE qp_runner` with a 30 s `statement_timeout`, times the query, and always rolls back. Postgres DDL is transactional, so the index disappears on rollback, on a statement timeout, or when the client crashes (the server aborts the dead session's transaction). Cleanup code that runs "after a crash" is exactly the code that does not run, so this design avoids needing it. The integration test kills a client with SIGKILL while its index exists and checks the catalog. Baseline passes run the same way (a transaction as `qp_runner`, rolled back), so the only difference between the sides is the index. Trade-offs: the table is share-locked during a pass (fine in a single-user sandbox), and timed queries cannot write anything, which `test_timed_queries_cannot_write` checks.
+
+## 2026-12-27: One benchmark at a time via an advisory lock
+
+Each benchmark holds `pg_try_advisory_lock` on the sandbox for its whole run. A second benchmark fails immediately instead of silently sharing the machine. Session advisory locks are released by Postgres if the client dies, so a crash cannot leave the sandbox locked.
+
+## 2026-12-27: Bootstrap of the median ratio
+
+The interval resamples the pooled baselines (14 runs) and the candidate (7 runs) independently, 10,000 times, with a logged seed. In simulation with identical noise it excludes 1.0 in 2.6% to 3.9% of A/A trials, a little conservative, as expected for medians of small samples. Real machines add drift that simulation cannot, which is why the protocol also runs a hardware A/A test.
+
+## 2026-12-27: A/A trials build an unused index
+
+An A/A trial is the full protocol with a decoy index on a column the query never filters, joins, groups or sorts on. This keeps the cache disruption of a real index build, which a no-op comparison would miss. Trials where the planner uses the decoy anyway (for example for an index-only scan) are reported and excluded from the rates, not hidden.
+
+## 2026-12-27: Rule candidates before HypoPG
+
+Rules propose at most 20 candidates per query (equality-then-range composites, join-first composites for nested loops, ORDER BY and GROUP BY matches, single columns, and one covering variant), skipping anything an existing index covers as a prefix. HypoPG keeps a candidate only if the planner uses it and its estimated total cost falls by at least 10%. The estimated cost ratio is stored as a ranker feature and labelled as an estimate in every output.
