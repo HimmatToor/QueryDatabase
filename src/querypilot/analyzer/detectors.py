@@ -90,20 +90,36 @@ def _bitmap_index(node: PlanNode) -> str | None:
     return next((n.index_name for n in node.walk() if n.index_name), None)
 
 
-def _misestimates(root: PlanNode, total: float) -> Iterator[PlanFinding]:
-    """Flag the deepest misestimated nodes; their parents inherit the error."""
+def _stops_early(parent: PlanNode, child: PlanNode) -> bool:
+    """Whether the parent may stop pulling rows from this child before it is exhausted."""
+    if parent.node_type == "Limit":
+        return True
+    return child.parent_relationship == "Inner" and parent.details.get("Join Type") in {
+        "Semi",
+        "Anti",
+    }
 
-    def visit(node: PlanNode) -> tuple[list[PlanFinding], bool]:
+
+def _misestimates(root: PlanNode, total: float) -> Iterator[PlanFinding]:
+    """Flag the deepest misestimated nodes; their parents inherit the error.
+
+    Below a Limit or the inner side of a semi/anti join, a node may legitimately
+    return fewer rows than estimated, so only underestimates count there.
+    """
+
+    def visit(node: PlanNode, may_stop_early: bool) -> tuple[list[PlanFinding], bool]:
         found: list[PlanFinding] = []
         child_flagged = False
         for child in node.children:
-            child_found, flagged = visit(child)
+            child_found, flagged = visit(child, may_stop_early or _stops_early(node, child))
             found += child_found
             child_flagged = child_flagged or flagged
         if child_flagged or not _executed(node):
             return found, child_flagged
         estimated, actual = node.plan_rows, node.actual_rows or 0.0
         ratio = max(estimated, actual) / max(min(estimated, actual), 1.0)
+        if may_stop_early and actual < estimated:
+            return found, False
         if ratio >= MISESTIMATE_MIN_RATIO and max(estimated, actual) >= MISESTIMATE_MIN_ROWS:
             found.append(
                 PlanFinding(
@@ -122,7 +138,7 @@ def _misestimates(root: PlanNode, total: float) -> Iterator[PlanFinding]:
             return found, True
         return found, False
 
-    yield from visit(root)[0]
+    yield from visit(root, may_stop_early=False)[0]
 
 
 def _disk_sorts(root: PlanNode, total: float) -> Iterator[PlanFinding]:

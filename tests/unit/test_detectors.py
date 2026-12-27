@@ -86,6 +86,22 @@ def test_misestimate_needs_ratio_and_size() -> None:
     assert kinds(node("Seq Scan", rows=0, plan_rows=2_000)) == ["row_misestimate"]
 
 
+def test_overestimate_below_limit_is_expected() -> None:
+    sort = node("Sort", rows=10, plan_rows=200_000)
+    assert kinds(node("Limit", Plans=[sort])) == []
+    underestimate = node("Sort", rows=5_000, plan_rows=10)
+    assert kinds(node("Limit", Plans=[underestimate])) == ["row_misestimate"]
+
+
+def test_overestimate_on_semi_join_inner_is_expected() -> None:
+    outer = node("Seq Scan", **{"Parent Relationship": "Outer"})
+    inner = node("Seq Scan", rows=1, plan_rows=5_000, **{"Parent Relationship": "Inner"})
+    semi = node("Nested Loop", **{"Join Type": "Semi", "Plans": [outer, inner]})
+    assert kinds(semi) == []
+    inner_join = node("Nested Loop", **{"Join Type": "Inner", "Plans": [outer, inner]})
+    assert kinds(inner_join) == ["row_misestimate"]
+
+
 def test_disk_sort() -> None:
     sort = node("Sort", **{"Sort Space Type": "Disk", "Sort Method": "external merge"})
     assert kinds(sort) == ["disk_sort"]
