@@ -1,6 +1,7 @@
 """Synthetic schema load and query generation against the sandbox (small scale)."""
 
 from collections import Counter
+from dataclasses import replace
 
 import psycopg
 import pytest
@@ -12,7 +13,8 @@ from querydatabase.datagen import queries
 from querydatabase.datagen.schemas import generate
 from querydatabase.datasets import synthetic, tpch
 
-TINY = generate("billing", 2026, scale=0.01)
+# Own schema name, so the test never replaces the full-size syn_billing dataset schema.
+TINY = replace(generate("billing", 2026, scale=0.01), name="it_billing")
 
 
 @pytest.fixture(scope="module")

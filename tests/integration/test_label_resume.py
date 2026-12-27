@@ -1,11 +1,12 @@
 """Kill the labeller mid-run, resume, and check nothing is duplicated or lost."""
 
+import json
 import os
-import shutil
 import signal
 import subprocess
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import psycopg
@@ -16,7 +17,8 @@ from querydatabase.datagen.label import read_records
 from querydatabase.datagen.schemas import generate
 from querydatabase.datasets import synthetic
 
-SCHEMA = generate("crm", 2026, scale=0.05)  # training-split domain; queries take a few ms
+# Queries take a few ms at this scale. Own schema name, so the full-size syn_crm is untouched.
+SCHEMA = replace(generate("crm", 2026, scale=0.05), name="it_crm")
 COUNT = 6
 
 
@@ -44,7 +46,9 @@ def test_kill_and_resume(settings: Settings, tmp_path: Path) -> None:
     with psycopg.connect(settings.sandbox_runner_dsn, autocommit=True) as conn:
         workload = queries.generate(conn, SCHEMA.name, COUNT, seed=11)
     queries.save(workload, tmp_path / "data" / "queries" / f"{SCHEMA.name}.jsonl")
-    shutil.copy(Path("data/splits.manifest.json"), tmp_path / "data" / "splits.manifest.json")
+    manifest = json.loads(Path("data/splits.manifest.json").read_text())
+    manifest["splits"][SCHEMA.name] = "train"
+    (tmp_path / "data" / "splits.manifest.json").write_text(json.dumps(manifest))
     labels = tmp_path / "data" / "labels" / f"{SCHEMA.name}.jsonl"
 
     child = run_labeller(tmp_path)
