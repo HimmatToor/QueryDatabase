@@ -13,7 +13,7 @@ from pathlib import Path
 
 import psycopg
 
-from querypilot.config import Settings
+from querydatabase.config import Settings
 
 OUT = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "plans"
 

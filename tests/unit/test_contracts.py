@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from querypilot.contracts import IndexCandidate, Measurement, PlanFinding, WorkloadItem
+from querydatabase.contracts import IndexCandidate, Measurement, PlanFinding, WorkloadItem
 
 
 def candidate(**overrides: Any) -> IndexCandidate:

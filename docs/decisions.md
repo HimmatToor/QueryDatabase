@@ -48,7 +48,7 @@ All contracts reject unknown fields and are immutable. Sequences are tuples, so 
 
 ## 2026-12-27: Sandbox configuration
 
-Set at server start in `docker-compose.yml` and checked by `querypilot doctor` and the integration tests, so drift fails loudly. `autovacuum` is off for the whole sandbox rather than toggled per run: benchmark code runs `VACUUM ANALYZE` explicitly, and a background vacuum mid-measurement is exactly the noise the protocol exists to avoid. `io_method=worker` is the PG 18 default and works in every Docker VM; `io_uring` depends on the host kernel. `shared_buffers=1GB` inside a 4 GB container leaves room for the OS page cache, which Postgres also relies on.
+Set at server start in `docker-compose.yml` and checked by `querydatabase doctor` and the integration tests, so drift fails loudly. `autovacuum` is off for the whole sandbox rather than toggled per run: benchmark code runs `VACUUM ANALYZE` explicitly, and a background vacuum mid-measurement is exactly the noise the protocol exists to avoid. `io_method=worker` is the PG 18 default and works in every Docker VM; `io_uring` depends on the host kernel. `shared_buffers=1GB` inside a 4 GB container leaves room for the OS page cache, which Postgres also relies on.
 
 ## 2026-12-27: Least-privilege sandbox roles
 

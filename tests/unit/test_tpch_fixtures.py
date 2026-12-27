@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from querypilot.analyzer.analyze import analyze_plan
-from querypilot.analyzer.sql import Catalog, extract_features
-from querypilot.datasets import tpch
+from querydatabase.analyzer.analyze import analyze_plan
+from querydatabase.analyzer.sql import Catalog, extract_features
+from querydatabase.datasets import tpch
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "tpch"
 CATALOG: Catalog = json.loads((FIXTURES / "catalog.json").read_text())

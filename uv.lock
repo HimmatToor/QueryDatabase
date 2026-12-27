@@ -309,7 +309,7 @@ wheels = [
 ]
 
 [[package]]
-name = "querypilot"
+name = "querydatabase"
 version = "0.1.0"
 source = { editable = "." }
 default-groups = ["data", "dev"]

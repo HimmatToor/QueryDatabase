@@ -8,10 +8,10 @@ from typing import Any
 
 import psycopg
 
-from querypilot.analyzer.detectors import detect
-from querypilot.analyzer.plan import parse_plan
-from querypilot.analyzer.sql import Catalog, extract_features
-from querypilot.contracts import Analysis
+from querydatabase.analyzer.detectors import detect
+from querydatabase.analyzer.plan import parse_plan
+from querydatabase.analyzer.sql import Catalog, extract_features
+from querydatabase.contracts import Analysis
 
 
 def load_catalog(conn: psycopg.Connection, schema: str) -> Catalog:

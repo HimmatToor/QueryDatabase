@@ -12,6 +12,6 @@
     "orders": 150000,
     "lineitem": 600572
   },
-  "load_seconds": 6.8,
-  "loaded_at": "2026-12-27T10:14:43+00:00"
+  "load_seconds": 8.3,
+  "loaded_at": "2026-12-27T10:28:38+00:00"
 }

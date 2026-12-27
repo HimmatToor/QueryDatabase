@@ -2,9 +2,9 @@
 
 from typing import Any
 
-from querypilot.analyzer.detectors import detect
-from querypilot.analyzer.plan import parse_plan
-from querypilot.contracts import PlanFinding
+from querydatabase.analyzer.detectors import detect
+from querydatabase.analyzer.plan import parse_plan
+from querydatabase.contracts import PlanFinding
 
 
 def node(node_type: str, **extra: Any) -> dict[str, Any]:

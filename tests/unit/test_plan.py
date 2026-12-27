@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from querypilot.analyzer.plan import parse_plan
+from querydatabase.analyzer.plan import parse_plan
 
 
 def node(node_type: str, total_ms: float, loops: float = 1, **extra: Any) -> dict[str, Any]:

@@ -1,13 +1,13 @@
-"""`querypilot analyze` on all 22 TPC-H queries against the live sandbox (make load-tpch)."""
+"""`querydatabase analyze` on all 22 TPC-H queries against the live sandbox (make load-tpch)."""
 
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from querypilot.cli import app
-from querypilot.contracts import Analysis
-from querypilot.datasets import tpch
+from querydatabase.cli import app
+from querydatabase.contracts import Analysis
+from querydatabase.datasets import tpch
 
 
 @pytest.mark.parametrize("query_id", sorted(tpch.queries()))

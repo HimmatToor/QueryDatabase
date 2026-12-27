@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from querypilot.contracts import AnalyzedPlan, PlanNode
+from querydatabase.contracts import AnalyzedPlan, PlanNode
 
 # Raw keys mapped to PlanNode fields; everything else (minus buffers) goes to details.
 _MAPPED = {

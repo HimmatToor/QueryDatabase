@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from querypilot.analyzer.detectors import detect
-from querypilot.analyzer.plan import parse_plan
+from querydatabase.analyzer.detectors import detect
+from querydatabase.analyzer.plan import parse_plan
 
 FIXTURES = sorted((Path(__file__).parents[1] / "fixtures" / "plans").glob("*.json"))
 

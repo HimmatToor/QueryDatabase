@@ -33,7 +33,7 @@ class Settings:
         sandbox_port = env("SANDBOX_DB_PORT", "5434")
 
         def sandbox(user: str, password_var: str) -> str:
-            password = env(password_var, "querypilot")
+            password = env(password_var, "querydatabase")
             return make_conninfo(
                 host=host, port=sandbox_port, dbname="sandbox", user=user, password=password
             )
@@ -42,9 +42,9 @@ class Settings:
             app_dsn=make_conninfo(
                 host=host,
                 port=app_port,
-                dbname="querypilot",
-                user="querypilot",
-                password=env("APP_DB_PASSWORD", "querypilot"),
+                dbname="querydatabase",
+                user="querydatabase",
+                password=env("APP_DB_PASSWORD", "querydatabase"),
             ),
             sandbox_admin_dsn=sandbox("sandbox_admin", "SANDBOX_ADMIN_PASSWORD"),
             sandbox_ddl_dsn=sandbox("qp_ddl", "QP_DDL_PASSWORD"),

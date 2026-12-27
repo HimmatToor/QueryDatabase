@@ -3,7 +3,7 @@ from collections.abc import Iterator
 import psycopg
 import pytest
 
-from querypilot.config import Settings
+from querydatabase.config import Settings
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

@@ -1,5 +1,5 @@
 [project]
-name = "querypilot"
+name = "querydatabase"
 version = "0.1.0"
 description = "PostgreSQL index advisor that measures whether its recommendations help"
 authors = [
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-querypilot = "querypilot.cli:app"
+querydatabase = "querydatabase.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

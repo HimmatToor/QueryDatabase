@@ -1,7 +1,7 @@
 import pytest
 
-from querypilot.analyzer.sql import Catalog, SqlError, extract_features
-from querypilot.contracts import TableFeatures
+from querydatabase.analyzer.sql import Catalog, SqlError, extract_features
+from querydatabase.contracts import TableFeatures
 
 CATALOG: Catalog = {
     "customer": {"c_custkey": "int", "c_name": "text", "c_region": "int"},

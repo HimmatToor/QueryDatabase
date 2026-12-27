@@ -5,8 +5,8 @@ import psycopg
 import pytest
 from typer.testing import CliRunner
 
-from querypilot.cli import app
-from querypilot.config import SANDBOX_SETTINGS, Settings
+from querydatabase.cli import app
+from querydatabase.config import SANDBOX_SETTINGS, Settings
 
 
 def plan_node_types(conn: psycopg.Connection, query: str) -> list[str]:

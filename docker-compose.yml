@@ -1,36 +1,36 @@
 # Two separate instances: the app database (jobs, results) and the sandbox
 # where benchmarks run with a fixed config. Ports bind to localhost only.
-name: querypilot
+name: querydatabase
 
 services:
   app-db:
     build: docker/postgres
-    image: querypilot-postgres:18
+    image: querydatabase-postgres:18
     environment:
-      POSTGRES_USER: querypilot
-      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-querypilot}
-      POSTGRES_DB: querypilot
+      POSTGRES_USER: querydatabase
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-querydatabase}
+      POSTGRES_DB: querydatabase
     ports:
       - "127.0.0.1:${APP_DB_PORT:-5433}:5432"
     volumes:
       - app-data:/var/lib/postgresql
     mem_limit: 512m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U querypilot -d querypilot"]
+      test: ["CMD-SHELL", "pg_isready -U querydatabase -d querydatabase"]
       interval: 2s
       timeout: 3s
       retries: 30
 
   sandbox-db:
-    image: querypilot-postgres:18
+    image: querydatabase-postgres:18
     depends_on:
       - app-db  # app-db builds the shared image
     environment:
       POSTGRES_USER: sandbox_admin
-      POSTGRES_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:-querypilot}
+      POSTGRES_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:-querydatabase}
       POSTGRES_DB: sandbox
-      QP_DDL_PASSWORD: ${QP_DDL_PASSWORD:-querypilot}
-      QP_RUNNER_PASSWORD: ${QP_RUNNER_PASSWORD:-querypilot}
+      QP_DDL_PASSWORD: ${QP_DDL_PASSWORD:-querydatabase}
+      QP_RUNNER_PASSWORD: ${QP_RUNNER_PASSWORD:-querydatabase}
     # Benchmark config (docs/decisions.md, "Sandbox configuration"). Change only with a decision record,
     # since every value feeds environment_id.
     command:

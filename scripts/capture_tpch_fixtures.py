@@ -8,9 +8,9 @@ from pathlib import Path
 
 import psycopg
 
-from querypilot.analyzer.analyze import explain_with_fallback, load_catalog
-from querypilot.config import Settings
-from querypilot.datasets import tpch
+from querydatabase.analyzer.analyze import explain_with_fallback, load_catalog
+from querydatabase.config import Settings
+from querydatabase.datasets import tpch
 
 OUT = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "tpch"
 

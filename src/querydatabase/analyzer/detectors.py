@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 
-from querypilot.contracts import AnalyzedPlan, PlanFinding, PlanNode
+from querydatabase.contracts import AnalyzedPlan, PlanFinding, PlanNode
 
 SEQ_SCAN_MIN_ROWS_READ = 10_000  # per loop
 SEQ_SCAN_MAX_KEPT_SHARE = 0.05

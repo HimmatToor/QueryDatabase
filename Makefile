@@ -9,7 +9,7 @@ setup:  ## Install Python and dependencies
 
 up: setup  ## Build and start both databases, then verify them
 	docker compose up -d --build --wait
-	uv run querypilot doctor
+	uv run querydatabase doctor
 
 down:  ## Stop the databases, keeping data
 	docker compose down
@@ -37,8 +37,8 @@ test-integration:  ## Needs `make up`
 	uv run pytest -m integration
 
 doctor:
-	uv run querypilot doctor
+	uv run querydatabase doctor
 
 SF ?= 0.1
 load-tpch:  ## Generate and load TPC-H into the sandbox, e.g. make load-tpch SF=1
-	uv run querypilot load tpch --sf $(SF)
+	uv run querydatabase load tpch --sf $(SF)

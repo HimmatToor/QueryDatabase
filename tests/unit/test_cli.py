@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from querypilot import __version__
-from querypilot.cli import app
-from querypilot.config import Settings
-from querypilot.contracts import Analysis
+from querydatabase import __version__
+from querydatabase.cli import app
+from querydatabase.config import Settings
+from querydatabase.contracts import Analysis
 
 runner = CliRunner()
 

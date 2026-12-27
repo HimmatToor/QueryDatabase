@@ -14,7 +14,7 @@ from sqlglot.errors import OptimizeError, ParseError
 from sqlglot.optimizer.qualify import qualify
 from sqlglot.optimizer.scope import Scope, traverse_scope
 
-from querypilot.contracts import QueryFeatures, TableFeatures
+from querydatabase.contracts import QueryFeatures, TableFeatures
 
 # {table: {column: type}} for one schema, as read from the catalog.
 Catalog = dict[str, dict[str, str]]

@@ -1,4 +1,4 @@
-# QueryPilot
+# QueryDatabase
 
 A PostgreSQL index advisor that proves its recommendations. Rules and a fine-tuned LLM propose B-tree indexes, a learned ranker orders them, and a sandboxed Postgres measures whether they actually help.
 
