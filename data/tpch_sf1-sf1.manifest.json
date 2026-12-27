@@ -1,0 +1,18 @@
+{
+  "dataset": "tpch",
+  "schema": "tpch_sf1",
+  "scale_factor": 1.0,
+  "generator": "duckdb 2.0.1 tpch extension",
+  "row_counts": {
+    "region": 5,
+    "nation": 25,
+    "part": 200000,
+    "supplier": 10000,
+    "partsupp": 800000,
+    "customer": 150000,
+    "orders": 1500000,
+    "lineitem": 6001215
+  },
+  "load_seconds": 69.7,
+  "loaded_at": "2026-12-27T12:53:28+00:00"
+}

@@ -155,6 +155,26 @@ def label(
         )
 
 
+@datagen_app.command("report")
+def datagen_report(
+    schemas: Annotated[list[str], typer.Argument(help="Schemas whose labels to summarise.")],
+    out: Annotated[Path, typer.Option(help="Report path.")] = Path(
+        "results/phase3/pilot_report.json"
+    ),
+    planned: Annotated[int, typer.Option(help="Dataset size to project time for.")] = 4000,
+) -> None:
+    """Summarise labelled records (training and validation only) into a report."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.datagen import report
+
+    records = [
+        r for s in schemas for r in labeller.read_records(DATA_DIR / "labels" / f"{s}.jsonl")
+    ]
+    summary = report.summarize(records, planned)
+    _write_results(out, {"summary": summary, "samples": report.samples(records)})
+    typer.echo(json.dumps(summary, indent=2, default=str))
+
+
 @datagen_app.command("splits")
 def datagen_splits(seed: Annotated[int, typer.Option(help="Split seed.")] = 2026) -> None:
     """Assign schemas to train/validation/test and write data/splits.manifest.json."""
@@ -291,15 +311,22 @@ def aa(
     seed: SeedOption = 0,
     out: OutOption = None,
     noise_path: NoiseOption = NOISE_PROFILE,
+    sql_file: Annotated[
+        Path | None, typer.Option("--sql", help="Run one query instead of the built-in suite.")
+    ] = None,
+    schema_name: Annotated[str, typer.Option("--schema", help="Schema for --sql.")] = "public",
 ) -> None:
     """A/A test: build an index the query cannot use and check nothing looks helpful."""
     from querydatabase.pipeline import aa_suite, aa_summary, aa_trials
 
     settings = Settings.from_env()
     noise_model, profile = _noise(noise_path)
+    suite = (
+        [(sql_file.stem, schema_name, sql_file.read_text())] if sql_file is not None else aa_suite()
+    )
     per_query = []
     everything = []
-    for position, (query_id, schema, query) in enumerate(aa_suite()):
+    for position, (query_id, schema, query) in enumerate(suite):
         env_id, decoy, measurements = aa_trials(
             settings.sandbox_ddl_dsn,
             query_id,

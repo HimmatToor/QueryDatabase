@@ -2,7 +2,7 @@
 -include .env
 export
 
-.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch
+.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch pilot
 
 setup:  ## Install Python and dependencies
 	uv sync
@@ -45,3 +45,8 @@ load: load-tpch  ## Load every dataset the tests and A/A test need
 
 load-tpch:  ## Generate and load TPC-H into the sandbox, e.g. make load-tpch SF=1
 	uv run querydatabase load tpch --sf $(SF)
+
+PILOT_SCHEMAS = syn_clinic syn_banking syn_commerce syn_energy syn_telemetry
+pilot:  ## Label the 200-query pilot (2-3 hours; keep the Mac plugged in and idle)
+	caffeinate -i sh -c 'for s in $(PILOT_SCHEMAS); do uv run querydatabase label --schema $$s --limit 30 || exit 1; done; uv run querydatabase label --schema tpch_sf1 --limit 50'
+	uv run querydatabase datagen report $(PILOT_SCHEMAS) tpch_sf1

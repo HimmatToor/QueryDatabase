@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "queries": 1800,
+  "templates": 1763,
+  "schemas_without_split": [],
+  "templates_in_several_splits": 0,
+  "similar_schemas_across_splits": [],
+  "split_sizes": {
+    "train": [
+      "syn_airline",
+      "syn_banking",
+      "syn_billing",
+      "syn_clinic",
+      "syn_commerce",
+      "syn_crm",
+      "syn_education",
+      "syn_energy",
+      "syn_inventory",
+      "syn_library",
+      "syn_manufacturing",
+      "syn_real_estate",
+      "syn_restaurant",
+      "syn_social",
+      "syn_sports",
+      "syn_streaming",
+      "syn_telemetry",
+      "syn_ticketing",
+      "tpch_sf1"
+    ],
+    "validation": [
+      "syn_hotel",
+      "syn_hr",
+      "syn_insurance"
+    ],
+    "test": [
+      "job",
+      "stackexchange",
+      "syn_agriculture",
+      "syn_logistics",
+      "syn_recruiting"
+    ]
+  }
+}
