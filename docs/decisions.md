@@ -53,3 +53,29 @@ Set at server start in `docker-compose.yml` and checked by `querypilot doctor` a
 ## 2026-12-27: Least-privilege sandbox roles
 
 `qp_ddl` owns benchmark tables, because `CREATE INDEX` requires ownership. `qp_runner` reads only (`pg_read_all_data`, read-only transactions by default) with a 30 s `statement_timeout`, so query runs cannot change data even if a bug passes them write SQL.
+
+## 2026-12-27: Findings need EXPLAIN ANALYZE
+
+Severity is a share of measured execution time, and three of the five detectors (misestimate, disk sort, nested-loop blowup) need actual row counts or sort details. The parser accepts plain `EXPLAIN` plans, but detectors return nothing for them rather than guessing from costs. When `ANALYZE` hits the statement timeout, `analyze` falls back to a plain plan and says so.
+
+## 2026-12-27: Detector rules
+
+Thresholds live at the top of `analyzer/detectors.py`. Severity is exclusive time share for scans and sorts, and inclusive share for misestimates and nested loops, whose cost lands in their children.
+
+| Finding | Rule |
+|---|---|
+| `seq_scan` | Filtered sequential scan reading at least 10k rows per loop and keeping under 5% |
+| `filter_after_scan` | Index or bitmap scan where filter plus recheck removes at least 10x the rows returned, and at least 1,000 rows in total |
+| `row_misestimate` | Estimated vs actual rows per loop differ by at least 10x, the larger is at least 100, and no child is already flagged (misestimates cascade upward) |
+| `disk_sort` | Sort or incremental sort with `Sort Space Type = Disk` |
+| `nested_loop_blowup` | Nested loop whose inner side runs at least 1,000 times with no index scan in it |
+
+Known gaps: `ORDER BY ... LIMIT` that an index would satisfy, and hash joins that spill, are not flagged in v1.
+
+## 2026-12-27: Fixtures are built, not hand-typed
+
+Writing plan JSON by hand produces plans Postgres would never emit. Each fixture is captured from a small sandbox table built to trigger (or deliberately avoid) one problem, and its expected findings come from how the case was built, not from running the detectors. Negative cases are included so a detector that fires on everything fails the tests.
+
+## 2026-12-27: TPC-H via DuckDB
+
+DuckDB's `tpch` extension runs the official `dbgen` logic in-process, so there is no C toolchain to build. Data is generated locally and never committed. Tables get primary keys only, so the advisor has real work to do. Q15 uses its standard CTE variant because the view variant needs DDL in the read-only runner role.
