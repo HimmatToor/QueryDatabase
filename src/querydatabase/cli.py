@@ -1,6 +1,7 @@
 """Command-line entry point: `querydatabase <command>`."""
 
 import json
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -20,6 +21,26 @@ datagen_app = typer.Typer(no_args_is_help=True, help="Generate dataset workloads
 app.add_typer(datagen_app, name="datagen")
 
 DATA_DIR = Path("data")
+
+SqlOption = Annotated[Path, typer.Option("--sql", help="File with one SELECT.")]
+SchemaOption = Annotated[str, typer.Option(help="Schema the query runs against.")]
+SeedOption = Annotated[int, typer.Option(help="Seed for bootstrap resampling.")]
+OutOption = Annotated[Path | None, typer.Option("--out", help="Write results JSON here.")]
+NoiseOption = Annotated[
+    Path, typer.Option("--noise", help="Pass-level noise profile from `noise-profile`.")
+]
+NOISE_PROFILE = Path("results/noise_profile.json")
+
+
+def _noise(path: Path) -> tuple[tuple[float, float] | None, dict[str, Any] | None]:
+    from querydatabase.benchmark import noise
+
+    profile = noise.load(path)
+    if profile is None:
+        typer.echo(f"no noise profile at {path}: intervals cover within-pass noise only", err=True)
+        return None, None
+    model = (float(profile["absolute_ms"]), float(profile["relative"]))
+    return model, profile | {"path": str(path)}
 
 
 @app.callback()
@@ -83,6 +104,57 @@ def datagen_queries(
     typer.echo(f"{len(generated)} queries -> {path}  {dict(sorted(shapes.items()))}")
 
 
+@app.command()
+def label(
+    schema: Annotated[str, typer.Option(help="Schema with a workload in data/queries/.")],
+    limit: Annotated[
+        int | None, typer.Option(help="Stop once this many records exist for the schema.")
+    ] = None,
+    seed: SeedOption = 2026,
+    noise_path: NoiseOption = NOISE_PROFILE,
+) -> None:
+    """Label a schema's workload by measurement into data/labels/<schema>.jsonl (resumable)."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.datagen import queries, splits
+
+    split = splits.load().get(schema)
+    if split is None:
+        raise typer.BadParameter(f"{schema} has no split in {splits.MANIFEST}")
+    workload = queries.read(DATA_DIR / "queries" / f"{schema}.jsonl")
+    out = DATA_DIR / "labels" / f"{schema}.jsonl"
+    noise_model, _ = _noise(noise_path)
+    target = min(limit or len(workload), len(workload))
+    started = time.monotonic()
+    done_before = len(labeller.read_records(out))
+    for count, record in enumerate(
+        labeller.label_schema(
+            Settings.from_env().sandbox_ddl_dsn,
+            schema,
+            split,
+            workload,
+            out,
+            seed=seed,
+            noise=noise_model,
+            limit=limit,
+        ),
+        start=done_before + 1,
+    ):
+        per_query = (time.monotonic() - started) / (count - done_before)
+        eta = per_query * (target - count) / 60
+        if split == "test":  # never look at test outcomes before phase 6
+            typer.echo(f"[{count}/{target}] done  eta {eta:.0f} min")
+            continue
+        outcome = record["status"]
+        if outcome == "labelled":
+            best = record["label"]["speedup"]
+            outcome = f"best x{best:.2f}" if best else "no index helps"
+        seconds = record.get("seconds", 0.0)
+        typer.echo(
+            f"[{count}/{target}] {record['query_id']} {outcome:<16} {seconds:5.1f}s  "
+            f"eta {eta:.0f} min"
+        )
+
+
 @datagen_app.command("splits")
 def datagen_splits(seed: Annotated[int, typer.Option(help="Split seed.")] = 2026) -> None:
     """Assign schemas to train/validation/test and write data/splits.manifest.json."""
@@ -126,27 +198,6 @@ def load_fixtures() -> None:
 
     fixtures.load(Settings.from_env().sandbox_ddl_dsn)
     typer.echo(f"loaded schema {fixtures.SCHEMA}")
-
-
-SqlOption = Annotated[Path, typer.Option("--sql", help="File with one SELECT.")]
-SchemaOption = Annotated[str, typer.Option(help="Schema the query runs against.")]
-SeedOption = Annotated[int, typer.Option(help="Seed for bootstrap resampling.")]
-OutOption = Annotated[Path | None, typer.Option("--out", help="Write results JSON here.")]
-NoiseOption = Annotated[
-    Path, typer.Option("--noise", help="Pass-level noise profile from `noise-profile`.")
-]
-NOISE_PROFILE = Path("results/noise_profile.json")
-
-
-def _noise(path: Path) -> tuple[tuple[float, float] | None, dict[str, Any] | None]:
-    from querydatabase.benchmark import noise
-
-    profile = noise.load(path)
-    if profile is None:
-        typer.echo(f"no noise profile at {path}: intervals cover within-pass noise only", err=True)
-        return None, None
-    model = (float(profile["absolute_ms"]), float(profile["relative"]))
-    return model, profile | {"path": str(path)}
 
 
 def _write_results(path: Path | None, payload: dict[str, Any]) -> None:
@@ -452,3 +503,7 @@ def evaluate() -> None:
     """Run the evaluation and write results/ (phase 4)."""
     typer.echo("eval is not implemented yet (phase 4)", err=True)
     raise typer.Exit(2)
+
+
+if __name__ == "__main__":
+    app()
