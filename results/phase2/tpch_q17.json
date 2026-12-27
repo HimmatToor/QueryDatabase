@@ -1,0 +1,287 @@
+{
+  "kind": "benchmark",
+  "query_id": "q17",
+  "schema": "tpch",
+  "seed": 0,
+  "protocol": {
+    "warmup_runs": 2,
+    "measured_runs": 7,
+    "max_attempts": 3,
+    "max_baseline_drift": 0.1,
+    "min_speedup": 1.2,
+    "min_saved_ms": 5.0,
+    "confidence": 0.95,
+    "resamples": 10000
+  },
+  "environment_id": "6a729d8bb8986d24",
+  "environment": {
+    "postgres": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "hypopg": "1.4.6",
+    "settings": {
+      "jit": "off",
+      "max_parallel_workers_per_gather": "0",
+      "max_parallel_maintenance_workers": "0",
+      "autovacuum": "off",
+      "shared_buffers": "1GB",
+      "work_mem": "64MB",
+      "io_method": "worker",
+      "effective_cache_size": "3GB",
+      "random_page_cost": "4"
+    },
+    "dataset": {
+      "schema": "tpch",
+      "relations": [
+        [
+          "customer",
+          15000,
+          361
+        ],
+        [
+          "customer_pkey",
+          15000,
+          43
+        ],
+        [
+          "lineitem",
+          600572,
+          11288
+        ],
+        [
+          "lineitem_pkey",
+          600572,
+          1649
+        ],
+        [
+          "nation",
+          25,
+          1
+        ],
+        [
+          "nation_pkey",
+          25,
+          2
+        ],
+        [
+          "orders",
+          150000,
+          2648
+        ],
+        [
+          "orders_pkey",
+          150000,
+          414
+        ],
+        [
+          "part",
+          20000,
+          416
+        ],
+        [
+          "part_pkey",
+          20000,
+          57
+        ],
+        [
+          "partsupp",
+          80000,
+          1816
+        ],
+        [
+          "partsupp_pkey",
+          80000,
+          221
+        ],
+        [
+          "region",
+          5,
+          1
+        ],
+        [
+          "region_pkey",
+          5,
+          2
+        ],
+        [
+          "supplier",
+          1000,
+          23
+        ],
+        [
+          "supplier_pkey",
+          1000,
+          5
+        ]
+      ]
+    },
+    "host": {
+      "platform": "macOS-26.6.2-x86_64-i386-64bit",
+      "machine": "x86_64",
+      "cpus": 8
+    },
+    "statement_timeout_ms": 30000
+  },
+  "hypopg_estimates": [
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_partkey"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.10016471567212884,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_container",
+          "p_brand"
+        ],
+        "include": [
+          "p_partkey"
+        ],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9965905277285836,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_container",
+          "p_brand"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9968644997372788,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_container"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9987411549948696,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_brand"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 0.9987581156257279,
+      "used_in_plan": true
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_quantity"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 1.0,
+      "used_in_plan": false
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "part",
+        "columns": [
+          "p_partkey",
+          "p_container",
+          "p_brand"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 1.0,
+      "used_in_plan": false
+    },
+    {
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_quantity"
+        ],
+        "include": [
+          "l_partkey",
+          "l_extendedprice"
+        ],
+        "source": "rule"
+      },
+      "estimated_cost_ratio": 1.0,
+      "used_in_plan": false
+    }
+  ],
+  "measurements": [
+    {
+      "query_id": "q17",
+      "candidate": {
+        "schema_name": "tpch",
+        "table": "lineitem",
+        "columns": [
+          "l_partkey"
+        ],
+        "include": [],
+        "source": "rule"
+      },
+      "status": "unstable",
+      "baseline_ms": [
+        20607.35966602806,
+        20891.805802995805,
+        21770.405610033777,
+        20164.66659703292,
+        23406.12553904066,
+        16906.930316006765,
+        16727.539405983407,
+        16417.67629503738,
+        16402.146689943038,
+        16344.566020998172,
+        16619.55579201458,
+        16537.934328021947,
+        16260.654056968633,
+        16639.569083985407
+      ],
+      "candidate_ms": [
+        56.10437301220372,
+        55.34772702958435,
+        53.76870802138001,
+        53.61463100416586,
+        69.20855602947995,
+        68.91193700721487,
+        54.716421000193805
+      ],
+      "speedup": null,
+      "ci_low": null,
+      "ci_high": null,
+      "index_used": true,
+      "index_bytes": 4530176,
+      "build_ms": 278.69015000760555,
+      "attempts": 3,
+      "environment_id": "6a729d8bb8986d24",
+      "helpful": false
+    }
+  ]
+}
