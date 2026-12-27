@@ -34,7 +34,7 @@ jobs:
       - run: uv sync --locked
       - run: docker compose up -d --build --wait
       - run: make doctor
-      - run: make load-tpch SF=0.01
+      - run: make load SF=0.01
       - run: make test-integration
       - if: failure()
         run: docker compose logs
