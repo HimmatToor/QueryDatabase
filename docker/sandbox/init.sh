@@ -17,4 +17,8 @@ CREATE ROLE qp_runner LOGIN PASSWORD :'runner_pw';
 GRANT pg_read_all_data TO qp_runner;
 ALTER ROLE qp_runner SET statement_timeout = '30s';
 ALTER ROLE qp_runner SET default_transaction_read_only = on;
+
+-- Benchmarks build an index inside a transaction as qp_ddl, then SET LOCAL ROLE
+-- qp_runner to time the query. Rolling back (or crashing) drops the index.
+GRANT qp_runner TO qp_ddl;
 SQL
