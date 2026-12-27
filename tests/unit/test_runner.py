@@ -71,15 +71,35 @@ def test_drift_retries_then_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
     assert min(m.baseline_ms) >= 128
 
 
-def test_persistent_drift_is_unstable(monkeypatch: pytest.MonkeyPatch) -> None:
-    script(
-        monkeypatch,
-        [timings(100), timings(130), timings(170), timings(220)],
-        [run(60), run(60), run(60)],
-    )
+DRIFTING: list[tuple[float, ...] | None] = [timings(100), timings(130), timings(170), timings(220)]
+
+
+def test_persistent_drift_with_small_effect_is_unstable(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Against the faster final pass (170 ms) a 160 ms candidate is not helpful.
+    script(monkeypatch, DRIFTING, [run(160), run(160), run(160)])
     [m] = measure([A])
     assert m.status == "unstable" and m.attempts == runner.MAX_ATTEMPTS
     assert m.speedup is None
+    assert len(m.baseline_ms) == 2 * runner.MEASURED_RUNS  # both passes kept for review
+
+
+def test_persistent_drift_with_large_effect_uses_faster_pass(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # TPC-H Q17 case: drift cannot turn a large speedup into "not helpful".
+    script(monkeypatch, DRIFTING, [run(5), run(5), run(5)])
+    [m] = measure([A])
+    assert m.status == "ok" and m.baseline_basis == "faster_pass"
+    assert m.baseline_ms == timings(170)  # the faster of the last pair (170 vs 220)
+    assert m.speedup == pytest.approx(170.3 / 5.3, rel=0.01)
+
+
+def test_sub_millisecond_jitter_is_not_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 0.10 -> 0.15 ms is +50% but only 0.05 ms: no retry.
+    calls = script(monkeypatch, [timings(0.1), timings(0.15)], [run(0.1)])
+    [m] = measure([A])
+    assert calls == ["B", "Ca", "B"]
+    assert m.attempts == 1 and m.baseline_basis == "pooled"
 
 
 def test_candidate_timeout_is_censored(monkeypatch: pytest.MonkeyPatch) -> None:

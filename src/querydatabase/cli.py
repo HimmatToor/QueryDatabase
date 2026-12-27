@@ -49,6 +49,21 @@ SqlOption = Annotated[Path, typer.Option("--sql", help="File with one SELECT.")]
 SchemaOption = Annotated[str, typer.Option(help="Schema the query runs against.")]
 SeedOption = Annotated[int, typer.Option(help="Seed for bootstrap resampling.")]
 OutOption = Annotated[Path | None, typer.Option("--out", help="Write results JSON here.")]
+NoiseOption = Annotated[
+    Path, typer.Option("--noise", help="Pass-level noise profile from `noise-profile`.")
+]
+NOISE_PROFILE = Path("results/noise_profile.json")
+
+
+def _noise(path: Path) -> tuple[tuple[float, float] | None, dict[str, Any] | None]:
+    from querydatabase.benchmark import noise
+
+    profile = noise.load(path)
+    if profile is None:
+        typer.echo(f"no noise profile at {path}: intervals cover within-pass noise only", err=True)
+        return None, None
+    model = (float(profile["absolute_ms"]), float(profile["relative"]))
+    return model, profile | {"path": str(path)}
 
 
 def _write_results(path: Path | None, payload: dict[str, Any]) -> None:
@@ -79,13 +94,21 @@ def benchmark(
     top: Annotated[int, typer.Option(help="How many HypoPG-ranked candidates to measure.")] = 3,
     seed: SeedOption = 0,
     out: OutOption = None,
+    noise_path: NoiseOption = NOISE_PROFILE,
 ) -> None:
     """Build the best candidates in the sandbox and measure them."""
     from querydatabase.benchmark.stats import is_helpful
     from querydatabase.pipeline import benchmark as run_benchmark
 
+    noise_model, profile = _noise(noise_path)
     run = run_benchmark(
-        Settings.from_env().sandbox_ddl_dsn, sql_file.stem, sql_file.read_text(), schema, top, seed
+        Settings.from_env().sandbox_ddl_dsn,
+        sql_file.stem,
+        sql_file.read_text(),
+        schema,
+        top,
+        seed,
+        noise_model,
     )
     typer.echo(f"environment {run.environment_id}")
     verdicts = []
@@ -109,6 +132,7 @@ def benchmark(
             "schema": schema,
             "seed": seed,
             "protocol": _protocol(),
+            "noise_profile": profile,
             "environment_id": run.environment_id,
             "environment": run.environment,
             "hypopg_estimates": [
@@ -132,16 +156,24 @@ def aa(
     trials: Annotated[int, typer.Option(help="A/A trials per suite query.")] = 20,
     seed: SeedOption = 0,
     out: OutOption = None,
+    noise_path: NoiseOption = NOISE_PROFILE,
 ) -> None:
     """A/A test: build an index the query cannot use and check nothing looks helpful."""
     from querydatabase.pipeline import aa_suite, aa_summary, aa_trials
 
     settings = Settings.from_env()
+    noise_model, profile = _noise(noise_path)
     per_query = []
     everything = []
     for position, (query_id, schema, query) in enumerate(aa_suite()):
         env_id, decoy, measurements = aa_trials(
-            settings.sandbox_ddl_dsn, query_id, query, schema, trials, seed + 1000 * position
+            settings.sandbox_ddl_dsn,
+            query_id,
+            query,
+            schema,
+            trials,
+            seed + 1000 * position,
+            noise_model,
         )
         summary = aa_summary(measurements)
         everything += measurements
@@ -164,10 +196,27 @@ def aa(
             "seed": seed,
             "trials_per_query": trials,
             "protocol": _protocol(),
+            "noise_profile": profile,
             "summary": overall,
             "queries": per_query,
         },
     )
+
+
+@app.command("noise-profile")
+def noise_profile(
+    source: Annotated[Path, typer.Option("--from", help="A/A results JSON from `aa`.")],
+    out: Annotated[Path, typer.Option("--out", help="Where to write the profile.")] = NOISE_PROFILE,
+) -> None:
+    """Estimate pass-level noise from an A/A run, for use by later benchmarks."""
+    from querydatabase.benchmark import noise
+
+    profile = noise.from_aa_results(source)
+    typer.echo(
+        f"absolute {profile['absolute_ms']:.3f} ms, relative {profile['relative']:.4f} "
+        f"from {profile['pass_pairs']} pass pairs"
+    )
+    _write_results(out, profile)
 
 
 def _describe(candidate: IndexCandidate) -> str:
@@ -183,6 +232,8 @@ def _protocol() -> dict[str, Any]:
         "measured_runs": runner.MEASURED_RUNS,
         "max_attempts": runner.MAX_ATTEMPTS,
         "max_baseline_drift": stats.MAX_BASELINE_DRIFT,
+        "min_drift_ms": stats.MIN_DRIFT_MS,
+        "min_profile_ms": stats.MIN_PROFILE_MS,
         "min_speedup": stats.MIN_SPEEDUP,
         "min_saved_ms": stats.MIN_SAVED_MS,
         "confidence": stats.CONFIDENCE,

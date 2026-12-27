@@ -99,3 +99,13 @@ An A/A trial is the full protocol with a decoy index on a column the query never
 ## 2026-12-27: Rule candidates before HypoPG
 
 Rules propose at most 20 candidates per query (equality-then-range composites, join-first composites for nested loops, ORDER BY and GROUP BY matches, single columns, and one covering variant), skipping anything an existing index covers as a prefix. HypoPG keeps a candidate only if the planner uses it and its estimated total cost falls by at least 10%. The estimated cost ratio is stored as a ranker feature and labelled as an estimate in every output.
+
+## 2026-12-27: Intervals include pass-level noise (A/A calibration fix)
+
+The first hardware A/A run (`results/phase2/aa_test.json`, 88 valid trials) had a 0% helpful rate but the 95% interval excluded 1.0 in 14.8% of trials. Runs within a pass are correlated: the whole pass shifts with cache state, the Docker VM and CPU clock, and a bootstrap over runs cannot see that. More runs would make it worse, since they narrow the within-pass interval while the pass shift stays.
+
+Fix: a two-part pass-noise model, sigma_log(t) = sqrt((a / t)^2 + r^2), with a fixed jitter `a` in ms and a relative drift `r`, fitted by iteratively reweighted least squares to the two baseline passes around every A/A trial (`querydatabase noise-profile`, written to `results/noise_profile.json`). A single global sigma was rejected: the 1.4 ms query's 25% pass noise would have inflated every interval about tenfold. The interval adds sigma_c^2 + sigma_b^2 / passes to each side of the bootstrap interval in log space. The fit is checked on a fresh A/A run with a new seed, not on the data it was fitted to.
+
+## 2026-12-27: Drift fallback compares with the faster baseline pass
+
+The first Q17 run (`results/phase2/tpch_q17.json`) measured about 55 ms with the index against a 16-21 s baseline, but the first baseline pass slowed mid-pass, so all 3 attempts exceeded 10% drift and it was recorded as unstable. After the retries, the candidate is now compared with the faster baseline pass only, which can only understate the speedup; if it is still helpful the measurement is `ok` with `baseline_basis = "faster_pass"`, otherwise `unstable`. Drift also needs to exceed 1 ms, because sub-millisecond jitter is scheduler noise and such queries can never save the required 5 ms.

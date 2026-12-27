@@ -44,7 +44,13 @@ class BenchmarkRun:
 
 
 def benchmark(
-    ddl_dsn: str, query_id: str, query: str, schema: str, top: int, seed: int
+    ddl_dsn: str,
+    query_id: str,
+    query: str,
+    schema: str,
+    top: int,
+    seed: int,
+    noise: tuple[float, float] | None = None,
 ) -> BenchmarkRun:
     """Measure the `top` candidates HypoPG rates best. Holds the sandbox lock throughout."""
     with psycopg.connect(ddl_dsn, autocommit=True) as conn, sandbox.benchmark_lock(conn):
@@ -52,7 +58,7 @@ def benchmark(
         details = sandbox.environment(conn, schema)
         env_id = sandbox.environment_id(details)
         chosen = [e.candidate for e in recommendation.to_measure[:top]]
-        measurements = runner.measure(conn, query_id, query, chosen, env_id, seed)
+        measurements = runner.measure(conn, query_id, query, chosen, env_id, seed, noise)
     return BenchmarkRun(details, env_id, recommendation, measurements)
 
 
@@ -73,7 +79,13 @@ def unused_candidate(features: QueryFeatures, rows: dict[str, float]) -> IndexCa
 
 
 def aa_trials(
-    ddl_dsn: str, query_id: str, query: str, schema: str, trials: int, seed: int
+    ddl_dsn: str,
+    query_id: str,
+    query: str,
+    schema: str,
+    trials: int,
+    seed: int,
+    noise: tuple[float, float] | None = None,
 ) -> tuple[str, IndexCandidate, list[Measurement]]:
     """Run `trials` A/A comparisons that build an index the planner should not use."""
     with psycopg.connect(ddl_dsn, autocommit=True) as conn, sandbox.benchmark_lock(conn):
@@ -87,7 +99,7 @@ def aa_trials(
         return (
             env_id,
             candidate,
-            runner.measure(conn, query_id, query, [candidate] * trials, env_id, seed),
+            runner.measure(conn, query_id, query, [candidate] * trials, env_id, seed, noise),
         )
 
 

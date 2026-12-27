@@ -6,13 +6,20 @@ execution, never EXPLAIN ANALYZE.
 """
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import psycopg
 
 from querydatabase.analyzer.plan import parse_plan
 from querydatabase.benchmark import sandbox
-from querydatabase.benchmark.stats import baselines_drifted, speedup, speedup_ci
+from querydatabase.benchmark.stats import (
+    baselines_drifted,
+    is_helpful,
+    median,
+    speedup,
+    speedup_ci,
+)
 from querydatabase.contracts import IndexCandidate, Measurement
 
 WARMUP_RUNS = 2
@@ -70,8 +77,12 @@ def measure(
     candidates: list[IndexCandidate],
     environment_id: str,
     seed: int,
+    noise: tuple[float, float] | None = None,
 ) -> list[Measurement]:
-    """Measure each candidate against shared baselines. Needs an autocommit qp_ddl connection."""
+    """Measure each candidate against shared baselines. Needs an autocommit qp_ddl connection.
+
+    `noise` is the (absolute_ms, relative) pass-noise model from the A/A profile.
+    """
 
     def record(candidate: IndexCandidate, status: str, **fields: object) -> Measurement:
         defaults: dict[str, object] = {
@@ -130,22 +141,55 @@ def measure(
             if drifted and attempt < MAX_ATTEMPTS:
                 before = after  # the new baseline opens the retry
                 continue
-            fields = {"baseline_ms": pooled, "candidate_ms": run.timings, "attempts": attempt}
-            if drifted:
-                results.append(record(candidate, "unstable", **fields, **index))
-            else:
-                low, high = speedup_ci(pooled, run.timings, seed=seed + position)
-                results.append(
-                    record(
-                        candidate,
-                        "ok",
-                        speedup=speedup(pooled, run.timings),
-                        ci_low=low,
-                        ci_high=high,
-                        **fields,
-                        **index,
-                    )
+            results.append(
+                _compare(
+                    record,
+                    candidate,
+                    before,
+                    after,
+                    run.timings,
+                    drifted,
+                    seed=seed + position,
+                    noise=noise,
+                    attempts=attempt,
+                    **index,
                 )
+            )
             before = after
             break
     return results
+
+
+def _compare(
+    record: Callable[..., Measurement],
+    candidate: IndexCandidate,
+    before: tuple[float, ...],
+    after: tuple[float, ...],
+    timings: tuple[float, ...],
+    drifted: bool,
+    *,
+    seed: int,
+    noise: tuple[float, float] | None,
+    **fields: object,
+) -> Measurement:
+    """Stats for one candidate. If the baselines never settled, compare with the faster
+    pass only: drift can then only understate the speedup. Still not helpful -> unstable."""
+    baseline, passes, basis = before + after, 2, "pooled"
+    if drifted:
+        baseline, passes, basis = min(before, after, key=median), 1, "faster_pass"
+    low, high = speedup_ci(baseline, timings, seed=seed, noise=noise, baseline_passes=passes)
+    if drifted and not is_helpful(baseline, timings, low):
+        return record(
+            candidate, "unstable", baseline_ms=before + after, candidate_ms=timings, **fields
+        )
+    return record(
+        candidate,
+        "ok",
+        baseline_ms=baseline,
+        baseline_basis=basis,
+        candidate_ms=timings,
+        speedup=speedup(baseline, timings),
+        ci_low=low,
+        ci_high=high,
+        **fields,
+    )

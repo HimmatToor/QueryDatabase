@@ -64,7 +64,10 @@ class Measurement(_Contract):
     status: Literal[
         "ok", "baseline_timeout", "candidate_timeout", "unstable", "build_failed", "error"
     ]
-    baseline_ms: tuple[float, ...]  # both baseline passes, pooled
+    baseline_ms: tuple[float, ...]  # both baseline passes pooled, or the faster pass (see basis)
+    # "faster_pass": baselines kept drifting, so the candidate was compared with the
+    # faster baseline pass only, which can only understate the speedup.
+    baseline_basis: Literal["pooled", "faster_pass"] = "pooled"
     candidate_ms: tuple[float, ...]
     speedup: float | None  # median baseline / median candidate
     ci_low: float | None

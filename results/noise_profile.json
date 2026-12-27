@@ -1,0 +1,11 @@
+{
+  "model": "sigma_log = sqrt((absolute_ms / t)^2 + relative^2)",
+  "absolute_ms": 0.8050287352710364,
+  "relative": 0.010300491353453595,
+  "pass_pairs": 100,
+  "source": "results/phase2/aa_test.json",
+  "source_environment_ids": [
+    "6a729d8bb8986d24",
+    "9bd369a054f2e22a"
+  ]
+}
