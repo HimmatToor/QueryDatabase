@@ -1,0 +1,43 @@
+# Design decisions
+
+Short records of non-obvious choices. Newest last. Each entry: what, why, and what was rejected.
+
+## 2026-12-27: PostgreSQL 18
+
+HypoPG 1.4.2+ supports 18 and 1.4.3+ supports 19. 18 was chosen because Dexter (a baseline) and the PGDG HypoPG packages are known to work with it, and 19 is only a few months old. PG 18 adds asynchronous I/O, so `io_method` is pinned and recorded in `environment_id`.
+
+## 2026-12-27: MIT licence
+
+Simple, widely recognised, and the same licence as Dexter. Apache-2.0 was the alternative; its patent grant matters little for this project.
+
+## 2026-12-27: Generator target is a single index
+
+Labelling measures one index at a time, so there is no measured "best set" to learn from. The generator learns the best helpful single index or an empty list. Combining indexes is the optimizer's job, where interactions are modelled and verified by replay.
+
+## 2026-12-27: Richer `Measurement` contract
+
+The original contract could not store timeouts, failures or retries, although the protocol requires storing every measurement. Added `query_id`, `candidate`, `status` and `attempts`, and made `speedup`/CI nullable when the status is not `ok`. Without this, failure data would be lost and the dataset would be biased toward easy queries.
+
+## 2026-12-27: Shared and pooled baselines
+
+Measurement order is B, C1, B, C2, B, ... for a query, so each baseline pass serves two candidates. Speedup uses both pooled baseline passes around a candidate. This roughly halves labelling time, and pooling spreads out cache drift instead of picking one side. Drift over 10% triggers a retry, capped at 3 attempts, after which the result is recorded as `unstable`.
+
+## 2026-12-27: A/A calibration check
+
+The "helpful" rule requires a 1.2x speedup, so an A/A test almost never flags it even if the confidence intervals are badly calibrated. The A/A report also gives the share of intervals excluding 1.0, which should be about 5%. This is the real test of the statistics.
+
+## 2026-12-27: Exact optimizer uses a facility-location model
+
+CP-SAT cannot evaluate an exponential number of index sets. The exact solver assumes each read query is served by its single best index in the chosen set, using cached per-(query, index) savings. Greedy uses real per-set HypoPG costs. Replay of the final set measures how much the assumption costs.
+
+## 2026-12-27: Workload API takes query IDs in public mode
+
+`WorkloadItem` originally held SQL text, which contradicts "the public API accepts IDs, never SQL". It now has `query_id` or `sql` (exactly one), and public mode rejects `sql`.
+
+## 2026-12-27: Two Postgres instances
+
+App data (jobs, results) and the sandbox are separate containers. Benchmarks need a quiet, fixed-config server with superuser-level DDL and HypoPG; mixing them with app traffic would add timing noise and widen the security boundary.
+
+## 2026-12-27: Postgres job queue
+
+`FOR UPDATE SKIP LOCKED` on a jobs table gives exactly-once claiming with one worker and no extra services. Redis and Celery were rejected as unnecessary for a single worker.

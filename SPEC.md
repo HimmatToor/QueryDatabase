@@ -32,7 +32,7 @@ QueryPilot recommends PostgreSQL indexes and proves whether they help. Given a q
 
 | Constraint | Value |
 |---|---|
-| Developer machine | 16 GB RAM, no NVIDIA GPU |
+| Developer machine | Intel Mac (x86_64), 16 GB RAM, no NVIDIA GPU. Docker runs in a Linux VM |
 | Developer experience | Has used React/TypeScript, FastAPI, PostgreSQL/Docker and PyTorch/Hugging Face |
 | Time | 3 months or more |
 | Budget | $0. Ask before using anything that needs payment |
@@ -56,6 +56,8 @@ Consequences:
 | Backend | One Python codebase, one API process, one worker process | No microservices |
 | Job queue | Postgres table with `FOR UPDATE SKIP LOCKED` | Avoids Redis and Celery |
 | Public demo | Static-first with precomputed results, live inference optional | Works even if every free backend disappears |
+| Database | PostgreSQL 18 with HypoPG 1.4.x from PGDG packages | HypoPG and Dexter both support it; 19 is too new to trust for baselines |
+| Generator target | Best single helpful index per query, or an empty list | Labelling measures single indexes; index sets belong to the optimizer |
 
 Check the exact licence and model ID on the model card before downloading either model.
 
@@ -85,7 +87,7 @@ Sandbox Postgres (separate instance: hypopg, pg_stat_statements)
 ### Repository layout
 
 ```text
-querypilot/
+QueryDatabase/          # repo root; the Python package is querypilot
   CLAUDE.md
   SPEC.md
   README.md
@@ -122,35 +124,45 @@ Pin versions when each is first added, after checking current documentation.
 Define these as Pydantic models first. Every module communicates through them.
 
 ```python
-class IndexCandidate(BaseModel):
+class IndexCandidate(BaseModel):          # frozen, hashable for dedupe
+    schema_name: str = "public"
     table: str
-    columns: list[str]          # ordered key columns, 1 to 4
-    include: list[str] = []
+    columns: list[str]          # ordered key columns, 1 to 4, no duplicates
+    include: list[str] = []     # disjoint from columns, no duplicates
     source: Literal["rule", "llm", "both"]
+    # Identifiers must match ^[a-z_][a-z0-9_]{0,62}$. B-tree, ascending only in v1.
 
 class PlanFinding(BaseModel):
     kind: Literal["seq_scan", "row_misestimate", "disk_sort",
                   "nested_loop_blowup", "filter_after_scan"]
-    node_id: str
-    severity: float             # share of total execution time
+    node_id: str                # path in the plan tree, e.g. "0.1.0"; EXPLAIN has no ids
+    severity: float             # 0..1, node's exclusive share of execution time
     evidence: dict
 
 class Measurement(BaseModel):
-    baseline_ms: list[float]
+    query_id: str
+    candidate: IndexCandidate
+    status: Literal["ok", "baseline_timeout", "candidate_timeout",
+                    "unstable", "build_failed", "error"]
+    baseline_ms: list[float]    # both baseline passes, pooled
     candidate_ms: list[float]
-    speedup: float              # median baseline / median candidate
-    ci_low: float
-    ci_high: float
+    speedup: float | None       # median baseline / median candidate; None unless status == "ok"
+    ci_low: float | None
+    ci_high: float | None
     index_used: bool
     index_bytes: int
     build_ms: float
+    attempts: int               # retries caused by baseline drift
     environment_id: str         # hash of PG version, config, dataset, host
 
 class WorkloadItem(BaseModel):
-    sql: str
+    query_id: str | None = None # public mode: required, sql must be None
+    sql: str | None = None      # local mode only
     kind: Literal["read", "write"]
-    weight: float
+    weight: float               # > 0
 ```
+
+Exactly one of `query_id` and `sql` is set on a `WorkloadItem`.
 
 Generator output, enforced with a JSON schema or grammar at inference:
 
@@ -166,16 +178,16 @@ Generator input: compact DDL for the referenced tables, row counts and column st
 
 The project's credibility rests on this section.
 
-- Fixed config: JIT off, parallel workers off for v1, autovacuum off during measurement, fixed `shared_buffers` and `work_mem`. Record all of it in `environment_id`.
+- Fixed config: JIT off, parallel workers off for v1, autovacuum off during measurement, fixed `shared_buffers`, `work_mem` and `io_method` (PG 18 async I/O changes scan timings). Record all of it in `environment_id`.
 - Run `VACUUM ANALYZE` after loading data and `ANALYZE` after building an index.
-- Warm cache: discard 2 warm-up runs, then take at least 7 measured runs per side.
-- Building an index per run is too slow to alternate sides. Instead measure baseline, build, measure candidate, drop, then measure baseline again. If the two baselines differ by more than 10%, discard and retry.
-- Report the median and a bootstrap 95% confidence interval.
+- Warm cache: discard 2 warm-up runs, then take at least 7 measured runs per side. The A/A calibration check below decides whether 7 is enough.
+- Building an index per run is too slow to alternate sides. Instead measure baseline, build, measure candidate, drop, then measure baseline again. Consecutive candidates for the same query share baselines (B, C1, B, C2, B, ...), which roughly halves the cost. If the baselines around a candidate differ by more than 10%, retry that candidate; after 3 attempts record it as `unstable`.
+- Speedup is the median of the two pooled baseline passes over the median candidate. Report it with a bootstrap 95% confidence interval.
 - An index counts as helpful only if speedup is at least 1.2x, the interval excludes 1.0, and at least 5 ms is saved.
 - Only one benchmark runs at a time.
 - Statement timeout is 30 s. Record timeouts as censored, not as 30 s.
 - Time with the client clock around plain execution. Use `EXPLAIN ANALYZE` only for plan details, since it adds overhead.
-- **A/A test:** comparing identical configurations must report "helpful" in under 5% of trials.
+- **A/A test:** comparing identical configurations must report "helpful" in under 5% of trials. Because of the 1.2x threshold that check is easy to pass, so also report how often the interval alone excludes 1.0. That rate should be close to 5%; well above means the intervals are too narrow and the run count must rise.
 
 HypoPG works only with plain `EXPLAIN`, not `EXPLAIN ANALYZE`. Use it to filter candidates, never to claim a speedup.
 
@@ -189,11 +201,18 @@ HypoPG works only with plain `EXPLAIN`, not `EXPLAIN ANALYZE`. Use it to filter 
 
 Check each source's licence before use. Commit download scripts, not raw data.
 
+Known constraints to confirm in phase 3:
+- IMDB data is licensed for non-commercial use, and loaded with indexes it may exceed the 5 GB limit. Measure its size first, and leave IMDB-derived rows out of any published dataset unless the licence allows them.
+- Stack Exchange dumps are CC BY-SA, so a published derivative must carry the same licence.
+- TPC-H data generated with `dbgen` falls under the TPC EULA. Publish queries and labels, not generated data.
+
+Labelling only uses queries whose baseline median is 10 s or less, so one query cannot stall a run.
+
 ### Labelling
 For each query: collect candidates from rules plus random valid variations, filter with HypoPG, measure the top 8 and 2 random others, and store every measurement, including failures. The random picks stop the dataset from inheriting HypoPG's blind spots.
 
 ### Size
-Pilot of 200 queries first. Use the pilot's measured time per query to set the full target; aim for 3,000 to 5,000 labelled queries. Labelling must be resumable and able to run overnight.
+Pilot of 200 queries first. Use the pilot's measured time per query to set the full target; aim for 3,000 to 5,000 labelled queries. A rough estimate is about 5 minutes per query for 1 s queries without shared baselines, which would mean 300+ hours for 4,000 queries, so the pilot timing decides the target. Labelling must be resumable and able to run overnight.
 
 ### Splits
 Split by **schema**, never by query.
@@ -207,7 +226,7 @@ Do not look at test results until phase 6. Test for leakage by hashing normalise
 
 ### Generator
 1. Baseline: untuned model with a good prompt and constrained output.
-2. SFT with QLoRA. Target is the best measured index set, or an empty list if nothing helped.
+2. SFT with QLoRA. Target is the best measured helpful single index, or an empty list if nothing helped. Run a short fp16 smoke test first, because some Qwen checkpoints overflow in fp16.
 3. DPO, using faster versus slower measured candidates as pairs. Keep it only if it beats SFT on validation.
 4. Merge, convert to GGUF, quantize to Q4_K_M, and re-evaluate. Report any quality lost to quantization.
 
@@ -233,6 +252,7 @@ subject to total_bytes(S) <= budget
 - Calibrate HypoPG cost to milliseconds using measured data.
 - Measure write overhead directly: timed insert, update and delete batches with and without each index.
 - Implement greedy first, then an exact solver (OR-Tools CP-SAT) for small candidate sets. Report the gap between them.
+- The exact solver assumes each read query is served by the single best index in S (a facility-location model), using cached per-(query, index) savings. Greedy uses the true per-set HypoPG costs. The workload replay checks the assumption, and any gap it shows is reported.
 - Always verify the final set with a real replay of the whole workload.
 
 UI: a read/write slider and a storage budget slider that update the recommendation.
@@ -279,6 +299,8 @@ GET  /jobs/{id}
 POST /workloads/optimize {database_id, items, storage_budget_bytes}
 ```
 
+In public mode, `items` carry `query_id` only and requests containing `sql` are rejected.
+
 ### Modes
 - **Public:** preset databases and queries only, precomputed measurements, optional live inference. The benchmark endpoint is disabled.
 - **Local:** full features through Docker Compose, including custom schemas and SQL.
@@ -306,6 +328,7 @@ Finish each phase's acceptance checks before starting the next. Stop and report 
 ### Phase 0: Foundation
 Repo, Docker Compose with two Postgres instances and HypoPG, contracts, CLI skeleton, CI with lint, types and tests.
 - [ ] One command starts everything; CI is green
+- [ ] Integration test shows a HypoPG index changing a plain `EXPLAIN` plan in the sandbox
 
 ### Phase 1: Analyzer
 SQL and plan parsing, detectors, `querypilot analyze`.
@@ -374,10 +397,12 @@ DPO, exact solver, live API, Stack Exchange dataset. Never cut the benchmark pro
 | Model memorises schemas | Schema-level splits, varied synthetic names |
 | Rules match the LLM | Report it; look at complex joins and "no index" cases, where rules are weakest |
 | Free tiers change | Static demo has no backend dependency |
+| Docker VM adds timing noise on macOS | Fixed VM CPU and memory, A/A calibration, record host in `environment_id` |
+| Dataset licences limit publishing | Check per source in phase 3; publish only what the licence allows |
 
 ## 15. Open decisions: ask the user when reached
 
-1. Phase 0: PostgreSQL major version (recommend the newest one HypoPG supports) and repo licence
+1. ~~Phase 0: PostgreSQL major version and repo licence~~ Decided: PostgreSQL 18, MIT licence
 2. Phase 3: final dataset size, after seeing pilot timings
 3. Phase 4: whether to include a frontier model baseline, with estimated cost
 4. Phase 5: which base model wins the comparison

@@ -31,6 +31,12 @@ PostgreSQL index advisor: a fine-tuned LLM and rules propose indexes, a ranker o
 - Training code runs on Kaggle (2x T4, fp16, 12-hour sessions). The user starts those runs, so provide the notebook and exact steps.
 - Never run two benchmarks at once.
 
+## Git
+- Remote: https://github.com/HimmatToor/QueryDatabase.git. `main` holds finished phases only.
+- Each phase runs on its own branch (`phase-N-<name>`) and merges into `main` once its acceptance checks pass.
+- Commit after every small, working step with a conventional message (`feat:`, `fix:`, `test:`, `docs:`, `chore:`). Lint and unit tests must pass before each commit.
+- Push the phase branch after each commit so work is backed up.
+
 ## Commands
 Add setup, test, lint and run commands here as they are created in phase 0.
 
