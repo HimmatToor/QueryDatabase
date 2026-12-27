@@ -1,4 +1,4 @@
-"""Data contracts shared by every module (SPEC section 5).
+"""Data contracts shared by every module; modules communicate only through these.
 
 All contracts are frozen and reject unknown fields, so a value that passes
 validation here can be trusted downstream. Sequences are tuples so that

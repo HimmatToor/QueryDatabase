@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from psycopg.conninfo import make_conninfo
 
-# Benchmark config the sandbox must run with (SPEC section 6).
+# Benchmark config the sandbox must run with (docs/decisions.md, "Sandbox configuration").
 # Keep in sync with the sandbox-db command in docker-compose.yml.
 SANDBOX_SETTINGS = {
     "jit": "off",

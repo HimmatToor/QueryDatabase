@@ -31,7 +31,7 @@ services:
       POSTGRES_DB: sandbox
       QP_DDL_PASSWORD: ${QP_DDL_PASSWORD:-querypilot}
       QP_RUNNER_PASSWORD: ${QP_RUNNER_PASSWORD:-querypilot}
-    # Benchmark config (SPEC section 6). Change only with a decision record,
+    # Benchmark config (docs/decisions.md, "Sandbox configuration"). Change only with a decision record,
     # since every value feeds environment_id.
     command:
       - postgres
