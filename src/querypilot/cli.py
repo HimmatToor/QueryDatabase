@@ -1,6 +1,8 @@
 """Command-line entry point: `querypilot <command>`."""
 
 from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated
 
 import psycopg
 import typer
@@ -9,11 +11,27 @@ from querypilot import __version__
 from querypilot.config import SANDBOX_SETTINGS, Settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="PostgreSQL index advisor.")
+load_app = typer.Typer(no_args_is_help=True, help="Load benchmark datasets into the sandbox.")
+app.add_typer(load_app, name="load")
+
+DATA_DIR = Path("data")
 
 
 @app.callback()
 def main() -> None:
     """QueryPilot: models propose, Postgres decides."""
+
+
+@load_app.command("tpch")
+def load_tpch(
+    sf: Annotated[float, typer.Option(help="TPC-H scale factor (1 is about 1 GB).")] = 0.1,
+) -> None:
+    """Generate TPC-H locally and load it into schema `tpch` (replaces existing data)."""
+    from querypilot.datasets import tpch
+
+    counts = tpch.load(Settings.from_env().sandbox_ddl_dsn, sf, manifest_dir=DATA_DIR)
+    for table, rows in counts.items():
+        typer.echo(f"{table:<10} {rows:>10,}")
 
 
 @app.command()

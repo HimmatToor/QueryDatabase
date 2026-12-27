@@ -2,7 +2,7 @@
 -include .env
 export
 
-.PHONY: setup up down reset check lint format typecheck test test-integration doctor
+.PHONY: setup up down reset check lint format typecheck test test-integration doctor load-tpch
 
 setup:  ## Install Python and dependencies
 	uv sync
@@ -38,3 +38,8 @@ test-integration:  ## Needs `make up`
 
 doctor:
 	uv run querypilot doctor
+
+SF ?= 0.1
+load-tpch:  ## Generate and load TPC-H into the sandbox, e.g. make load-tpch SF=1
+	uv sync --group data
+	uv run querypilot load tpch --sf $(SF)
