@@ -1,6 +1,7 @@
 import pytest
 
-from querydatabase.analyzer.sql import Catalog, SqlError, extract_features
+from querydatabase.analyzer.sql import SqlError, extract_features
+from querydatabase.catalog import Catalog
 from querydatabase.contracts import TableFeatures
 
 CATALOG: Catalog = {

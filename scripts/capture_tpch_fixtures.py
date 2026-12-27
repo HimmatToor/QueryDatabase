@@ -8,7 +8,8 @@ from pathlib import Path
 
 import psycopg
 
-from querydatabase.analyzer.analyze import explain_with_fallback, load_catalog
+from querydatabase.analyzer.analyze import explain_with_fallback
+from querydatabase.catalog import load_catalog
 from querydatabase.config import Settings
 from querydatabase.datasets import tpch
 

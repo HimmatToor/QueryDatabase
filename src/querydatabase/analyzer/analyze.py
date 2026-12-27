@@ -10,20 +10,9 @@ import psycopg
 
 from querydatabase.analyzer.detectors import detect
 from querydatabase.analyzer.plan import parse_plan
-from querydatabase.analyzer.sql import Catalog, extract_features
+from querydatabase.analyzer.sql import extract_features
+from querydatabase.catalog import load_catalog
 from querydatabase.contracts import Analysis
-
-
-def load_catalog(conn: psycopg.Connection, schema: str) -> Catalog:
-    rows = conn.execute(
-        "SELECT table_name, column_name, data_type FROM information_schema.columns "
-        "WHERE table_schema = %s ORDER BY table_name, ordinal_position",
-        (schema,),
-    ).fetchall()
-    catalog: Catalog = {}
-    for table, column, data_type in rows:
-        catalog.setdefault(table, {})[column] = data_type
-    return catalog
 
 
 def analyze_sql(dsn: str, query: str, schema: str = "public") -> Analysis:

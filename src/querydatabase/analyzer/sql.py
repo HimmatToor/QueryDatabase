@@ -14,10 +14,8 @@ from sqlglot.errors import OptimizeError, ParseError
 from sqlglot.optimizer.qualify import qualify
 from sqlglot.optimizer.scope import Scope, traverse_scope
 
+from querydatabase.catalog import Catalog
 from querydatabase.contracts import QueryFeatures, TableFeatures
-
-# {table: {column: type}} for one schema, as read from the catalog.
-Catalog = dict[str, dict[str, str]]
 
 _ROLES = ("equality", "range", "join", "group_by", "order_by", "referenced")
 _RANGE = (exp.GT, exp.GTE, exp.LT, exp.LTE)

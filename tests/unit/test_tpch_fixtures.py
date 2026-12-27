@@ -7,7 +7,8 @@ from typing import Any
 import pytest
 
 from querydatabase.analyzer.analyze import analyze_plan
-from querydatabase.analyzer.sql import Catalog, extract_features
+from querydatabase.analyzer.sql import extract_features
+from querydatabase.catalog import Catalog
 from querydatabase.datasets import tpch
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "tpch"
