@@ -41,3 +41,7 @@ App data (jobs, results) and the sandbox are separate containers. Benchmarks nee
 ## 2026-12-27: Postgres job queue
 
 `FOR UPDATE SKIP LOCKED` on a jobs table gives exactly-once claiming with one worker and no extra services. Redis and Celery were rejected as unnecessary for a single worker.
+
+## 2026-12-27: Contracts are frozen and strict
+
+All contracts reject unknown fields and are immutable. Sequences are tuples, so `IndexCandidate` is hashable and deduplicates by `key` (which ignores `source` and `INCLUDE` order). Identifiers must be lower-case unquoted Postgres names; anything else is rejected instead of quoted, which keeps rendered DDL predictable and closes off injection through names.
