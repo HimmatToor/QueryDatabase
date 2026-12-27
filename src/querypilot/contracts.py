@@ -5,6 +5,7 @@ validation here can be trusted downstream. Sequences are tuples so that
 frozen models are hashable (used to dedupe candidates).
 """
 
+from collections.abc import Iterator
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -89,6 +90,63 @@ class Measurement(_Contract):
         if any(ms <= 0 for ms in (*self.baseline_ms, *self.candidate_ms)):
             raise ValueError("timings must be positive")
         return self
+
+
+class PlanNode(_Contract):
+    """One node of an EXPLAIN (FORMAT JSON) plan. Actual fields are None without ANALYZE."""
+
+    node_id: str = Field(pattern=r"^\d+(\.\d+)*$")
+    node_type: str
+    relation: str | None = None
+    index_name: str | None = None
+    parent_relationship: str | None = None
+    plan_rows: float
+    total_cost: float
+    actual_rows: float | None = None  # per loop
+    actual_loops: float | None = None
+    inclusive_ms: float | None = None  # actual total time x loops
+    exclusive_ms: float | None = None  # inclusive minus children, clamped at 0
+    rows_removed_by_filter: float | None = None  # per loop
+    rows_removed_by_recheck: float | None = None  # per loop
+    details: dict[str, Any] = {}
+    children: tuple["PlanNode", ...] = ()
+
+    def walk(self) -> "Iterator[PlanNode]":
+        """This node and all descendants, depth first."""
+        yield self
+        for child in self.children:
+            yield from child.walk()
+
+
+class AnalyzedPlan(_Contract):
+    root: PlanNode
+    analyzed: bool  # EXPLAIN ANALYZE; detectors only run when true
+    execution_ms: float | None = None
+    planning_ms: float | None = None
+
+
+class TableFeatures(_Contract):
+    """How one base table's columns are used by a query, in first-seen order."""
+
+    schema_name: Identifier
+    table: Identifier
+    equality: tuple[Identifier, ...] = ()  # col = const, IN (list), IS NULL
+    range: tuple[Identifier, ...] = ()  # <, <=, >, >=, BETWEEN
+    join: tuple[Identifier, ...] = ()  # col = other table's col, IN (subquery)
+    group_by: tuple[Identifier, ...] = ()
+    order_by: tuple[Identifier, ...] = ()
+    referenced: tuple[Identifier, ...] = ()  # every column used, for covering indexes
+
+
+class QueryFeatures(_Contract):
+    tables: tuple[TableFeatures, ...]
+
+
+class Analysis(_Contract):
+    features: QueryFeatures | None
+    plan: AnalyzedPlan
+    findings: tuple[PlanFinding, ...]
+    timed_out: bool = False  # ANALYZE hit the statement timeout; plan is plain EXPLAIN
 
 
 class WorkloadItem(_Contract):
