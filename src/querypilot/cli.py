@@ -9,6 +9,7 @@ import typer
 
 from querypilot import __version__
 from querypilot.config import SANDBOX_SETTINGS, Settings
+from querypilot.contracts import Analysis
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="PostgreSQL index advisor.")
 load_app = typer.Typer(no_args_is_help=True, help="Load benchmark datasets into the sandbox.")
@@ -91,10 +92,70 @@ def doctor() -> None:
 
 
 @app.command()
-def analyze() -> None:
-    """Analyze a query and its plan (phase 1)."""
-    typer.echo("analyze is not implemented yet (phase 1)", err=True)
-    raise typer.Exit(2)
+def analyze(
+    sql_file: Annotated[
+        Path | None, typer.Option("--sql", help="File with one SELECT; runs EXPLAIN ANALYZE.")
+    ] = None,
+    plan_file: Annotated[
+        Path | None, typer.Option("--plan", help="Saved EXPLAIN (FORMAT JSON) output; offline.")
+    ] = None,
+    schema: Annotated[str, typer.Option(help="Schema the query runs against.")] = "public",
+    as_json: Annotated[bool, typer.Option("--json", help="Print the Analysis as JSON.")] = False,
+) -> None:
+    """Find plan problems in a query (--sql) or a saved plan (--plan)."""
+    from querypilot.analyzer.analyze import analyze_plan, analyze_sql
+    from querypilot.analyzer.sql import SqlError
+
+    if (sql_file is None) == (plan_file is None):
+        typer.echo("Pass exactly one of --sql and --plan.", err=True)
+        raise typer.Exit(2)
+    try:
+        if sql_file is not None:
+            settings = Settings.from_env()
+            result = analyze_sql(settings.sandbox_runner_dsn, sql_file.read_text(), schema)
+        else:
+            assert plan_file is not None
+            result = analyze_plan(plan_file.read_text())
+    except (SqlError, ValueError, psycopg.Error) as exc:
+        typer.echo(f"error: {str(exc).strip().splitlines()[0]}", err=True)
+        raise typer.Exit(1) from exc
+
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+    else:
+        _print_analysis(result)
+
+
+def _print_analysis(result: Analysis) -> None:
+    plan = result.plan
+    if result.timed_out:
+        typer.echo("EXPLAIN ANALYZE hit the statement timeout; showing the plain plan.")
+    elif plan.analyzed:
+        typer.echo(f"Execution: {plan.execution_ms:.1f} ms (EXPLAIN ANALYZE)")
+    else:
+        typer.echo("Plain EXPLAIN plan: no timings, so no findings.")
+
+    nodes = {node.node_id: node for node in plan.root.walk()}
+    typer.echo(f"\nFindings ({len(result.findings)}):")
+    for finding in result.findings:
+        node = nodes[finding.node_id]
+        target = node.relation or node.node_type
+        typer.echo(
+            f"  {finding.kind:<19} {finding.severity:>5.0%}  node {node.node_id:<8} {target}"
+        )
+
+    if result.features is not None:
+        typer.echo("\nColumn usage:")
+        for table in result.features.tables:
+            roles = {
+                "eq": table.equality,
+                "range": table.range,
+                "join": table.join,
+                "group": table.group_by,
+                "order": table.order_by,
+            }
+            used = "  ".join(f"{k}={','.join(v)}" for k, v in roles.items() if v)
+            typer.echo(f"  {table.schema_name}.{table.table:<12} {used}")
 
 
 @app.command(name="eval")

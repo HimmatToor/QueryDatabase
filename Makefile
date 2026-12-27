@@ -41,5 +41,4 @@ doctor:
 
 SF ?= 0.1
 load-tpch:  ## Generate and load TPC-H into the sandbox, e.g. make load-tpch SF=1
-	uv sync --group data
 	uv run querypilot load tpch --sf $(SF)

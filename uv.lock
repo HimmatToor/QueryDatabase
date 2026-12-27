@@ -312,6 +312,7 @@ wheels = [
 name = "querypilot"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["data", "dev"]
 dependencies = [
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
