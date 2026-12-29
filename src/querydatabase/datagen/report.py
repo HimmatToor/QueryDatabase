@@ -114,6 +114,14 @@ def summarize(records: list[dict[str, Any]], planned_queries: int = 4000) -> dic
     }
 
 
+def counts(records: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Record status per split and schema. No outcomes, so it is safe for the test split."""
+    out: dict[str, dict[str, int]] = defaultdict(Counter)
+    for r in records:
+        out[f"{r['split']}/{r['schema']}"][r["status"]] += 1
+    return {key: dict(c) for key, c in sorted(out.items())}
+
+
 def samples(records: list[dict[str, Any]], count: int = 12) -> list[dict[str, Any]]:
     """A spread of labelled examples for human review: helped and not, several shapes."""
     labelled = [r for r in records if r["status"] == "labelled" and r.get("split") != "test"]

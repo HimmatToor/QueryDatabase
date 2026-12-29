@@ -206,6 +206,29 @@ def datagen_report(
     typer.echo(json.dumps(summary, indent=2, default=str))
 
 
+@datagen_app.command("counts")
+def datagen_counts(
+    out: Annotated[Path, typer.Option(help="Report path.")] = Path(
+        "results/phase3/split_counts.json"
+    ),
+) -> None:
+    """Record status counts for every labelled schema, test split included (no outcomes)."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.datagen import report
+
+    records = [
+        r for p in sorted((DATA_DIR / "labels").glob("*.jsonl")) for r in labeller.read_records(p)
+    ]
+    by_schema = report.counts(records)
+    totals: dict[str, dict[str, int]] = {}
+    for key, statuses in by_schema.items():
+        split = totals.setdefault(key.split("/")[0], {})
+        for status, n in statuses.items():
+            split[status] = split.get(status, 0) + n
+    _write_results(out, {"by_split": totals, "by_schema": by_schema})
+    typer.echo(json.dumps(totals, indent=2))
+
+
 @datagen_app.command("splits")
 def datagen_splits(seed: Annotated[int, typer.Option(help="Split seed.")] = 2026) -> None:
     """Assign schemas to train/validation/test and write data/splits.manifest.json."""

@@ -1,0 +1,128 @@
+{
+  "by_split": {
+    "test": {
+      "labelled": 637,
+      "skipped_slow": 46,
+      "skipped_fast": 75
+    },
+    "train": {
+      "labelled": 2966,
+      "skipped_slow": 2,
+      "skipped_fast": 302
+    },
+    "validation": {
+      "labelled": 407,
+      "skipped_fast": 88
+    }
+  },
+  "by_schema": {
+    "test/job": {
+      "labelled": 67,
+      "skipped_slow": 46
+    },
+    "test/stackexchange": {
+      "labelled": 141,
+      "skipped_fast": 9
+    },
+    "test/syn_agriculture": {
+      "labelled": 162,
+      "skipped_fast": 3
+    },
+    "test/syn_logistics": {
+      "labelled": 138,
+      "skipped_fast": 27
+    },
+    "test/syn_recruiting": {
+      "labelled": 129,
+      "skipped_fast": 36
+    },
+    "train/syn_airline": {
+      "labelled": 164,
+      "skipped_slow": 1
+    },
+    "train/syn_banking": {
+      "labelled": 150,
+      "skipped_fast": 15
+    },
+    "train/syn_billing": {
+      "labelled": 159,
+      "skipped_fast": 6
+    },
+    "train/syn_clinic": {
+      "labelled": 163,
+      "skipped_fast": 2
+    },
+    "train/syn_commerce": {
+      "labelled": 128,
+      "skipped_fast": 37
+    },
+    "train/syn_crm": {
+      "labelled": 159,
+      "skipped_fast": 6
+    },
+    "train/syn_education": {
+      "labelled": 138,
+      "skipped_fast": 27
+    },
+    "train/syn_energy": {
+      "labelled": 149,
+      "skipped_fast": 16
+    },
+    "train/syn_inventory": {
+      "labelled": 165
+    },
+    "train/syn_library": {
+      "labelled": 153,
+      "skipped_fast": 12
+    },
+    "train/syn_manufacturing": {
+      "labelled": 118,
+      "skipped_fast": 47
+    },
+    "train/syn_real_estate": {
+      "labelled": 145,
+      "skipped_fast": 20
+    },
+    "train/syn_restaurant": {
+      "labelled": 128,
+      "skipped_fast": 37
+    },
+    "train/syn_social": {
+      "skipped_slow": 1,
+      "labelled": 150,
+      "skipped_fast": 14
+    },
+    "train/syn_sports": {
+      "labelled": 144,
+      "skipped_fast": 21
+    },
+    "train/syn_streaming": {
+      "labelled": 144,
+      "skipped_fast": 21
+    },
+    "train/syn_telemetry": {
+      "labelled": 164,
+      "skipped_fast": 1
+    },
+    "train/syn_ticketing": {
+      "labelled": 155,
+      "skipped_fast": 10
+    },
+    "train/tpch_sf1": {
+      "labelled": 290,
+      "skipped_fast": 10
+    },
+    "validation/syn_hotel": {
+      "labelled": 126,
+      "skipped_fast": 39
+    },
+    "validation/syn_hr": {
+      "labelled": 136,
+      "skipped_fast": 29
+    },
+    "validation/syn_insurance": {
+      "labelled": 145,
+      "skipped_fast": 20
+    }
+  }
+}

@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 
-from querydatabase.datagen.report import samples, summarize
+from querydatabase.datagen.report import counts, samples, summarize
 
 INDEX_A = {"schema_name": "s", "table": "t", "columns": ["a"], "include": [], "source": "rule"}
 INDEX_B = {"schema_name": "s", "table": "t", "columns": ["b"], "include": [], "source": "rule"}
@@ -67,6 +67,11 @@ def test_summary_counts_and_hypopg_agreement() -> None:
     assert s["best_index_origin"] == {"rule": 1, "random": 1}
     assert s["projected_hours_for_planned"] == pytest.approx(10.0 * 100 / 3600)
     assert len(samples(records)) == 4
+
+
+def test_counts_cover_the_test_split_without_outcomes() -> None:
+    records = [record(0, INDEX_A, split="test"), record(1, None), record(2, None)]
+    assert counts(records) == {"test/s": {"labelled": 1}, "train/s": {"labelled": 2}}
 
 
 def test_test_split_is_refused() -> None:
