@@ -18,8 +18,9 @@ def test_version() -> None:
     assert result.output.strip() == __version__
 
 
-def test_eval_placeholder_exits_nonzero() -> None:
-    assert runner.invoke(app, ["eval"]).exit_code == 2
+def test_eval_refuses_the_sealed_test_split() -> None:
+    result = runner.invoke(app, ["eval", "--split", "test"])
+    assert result.exit_code == 2 and "sealed" in result.output
 
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "plans" / "seq_scan_selective.json"

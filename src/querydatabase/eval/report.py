@@ -1,0 +1,179 @@
+"""Build the evaluation report: tune on train, score every method on one split.
+
+Picks are written next to the extra measurements so `eval --measure-missing` can
+measure the ones nobody measured. Every number in the report comes from measured
+outcomes; HypoPG estimates appear only as inputs.
+"""
+
+import json
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from querydatabase.contracts import IndexCandidate
+from querydatabase.datagen.label import read_records
+from querydatabase.eval import baselines, data, features, ranker
+from querydatabase.eval.metrics import (
+    BUDGET,
+    QueryScore,
+    key,
+    outcomes,
+    paired_difference,
+    score,
+    summarize,
+)
+
+EVAL_DIR = Path("data/eval")
+MODEL_PATH = Path("models/ranker.txt")
+
+
+def extra_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
+    return eval_dir / f"{split}_extra_measurements.jsonl"
+
+
+def picks_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
+    return eval_dir / f"{split}_picks.json"
+
+
+def dexter_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
+    return eval_dir / f"{split}_dexter.jsonl"
+
+
+def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
+    found: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for m in read_records(path):
+        found[m["query_id"]].append(m)
+    return found
+
+
+def dexter_method(path: Path) -> baselines.Method | None:
+    """Dexter's cached suggestions, or None if `eval --dexter` has not run."""
+    suggestions = {r["query_id"]: r for r in read_records(path)}
+    if not suggestions:
+        return None
+
+    def pick(record: dict[str, Any]) -> list[IndexCandidate]:
+        if baselines.too_fast(record):
+            return []
+        found = suggestions.get(record["query_id"])
+        if found is None or found["status"] != "ok":
+            return []
+        return [IndexCandidate.model_validate(c) for c in found["indexes"]][:BUDGET]
+
+    return pick
+
+
+def _scores(
+    records: Sequence[dict[str, Any]],
+    picks: Mapping[str, list[IndexCandidate]],
+    extra: Mapping[str, list[dict[str, Any]]],
+) -> list[QueryScore]:
+    return [
+        score(
+            r["query_id"],
+            r["schema"],
+            picks[r["query_id"]],
+            outcomes(r, extra.get(r["query_id"], [])),
+        )
+        for r in records
+    ]
+
+
+def _summaries(scores: Sequence[QueryScore], seed: int) -> dict[str, Any]:
+    by_schema: dict[str, list[QueryScore]] = defaultdict(list)
+    for s in scores:
+        by_schema[s.schema].append(s)
+    return {
+        "all": summarize(scores, seed),
+        "by_schema": {name: summarize(rows, seed) for name, rows in sorted(by_schema.items())},
+    }
+
+
+def build(
+    split: str, seed: int, labels_dir: Path = data.LABELS_DIR, eval_dir: Path = EVAL_DIR
+) -> dict[str, Any]:
+    if split == "train":
+        raise ValueError("methods are tuned on train; evaluate on validation (or test in phase 6)")
+    train = data.load("train", labels_dir)
+    records = data.load(split, labels_dir)
+    tables = ranker.load_tables({r["schema"] for r in [*train, *records]}, labels_dir)
+
+    hypopg_tuning = ranker.tune_hypopg(train)
+    ranker_tuning = ranker.tune(train, tables, seed)
+    best = ranker_tuning["best"]
+    model = ranker.fit(train, tables, best["params"], seed)
+    model_sha = ranker.save(model, MODEL_PATH)
+
+    methods: dict[str, baselines.Method] = {
+        "no_index": baselines.no_index,
+        "random_measured": baselines.random_measured(seed),
+        "rules_only": baselines.rules_only,
+        "hypopg_cost": baselines.hypopg_cost(),
+        "hypopg_cost_tuned": baselines.hypopg_cost(hypopg_tuning["best"]["max_ratio"]),
+        "ranker": ranker.method(model, best["threshold"], tables),
+        "ranker_measured_pool": ranker.method(model, best["threshold"], tables, True),
+    }
+    dexter = dexter_method(dexter_path(split, eval_dir))
+    if dexter is not None:
+        methods["dexter"] = dexter
+
+    picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
+    _write_picks(picks_path(split, eval_dir), records, picks)
+    extra = extra_by_query(extra_path(split, eval_dir))
+    scores = {name: _scores(records, p, extra) for name, p in picks.items()}
+
+    comparisons = {
+        f"ranker_minus_{other}": paired_difference(scores["ranker"], scores[other], seed)
+        for other in ("hypopg_cost_tuned", "hypopg_cost")
+    }
+    return {
+        "split": split,
+        "seed": seed,
+        "budget": BUDGET,
+        "queries": len(records),
+        "extra_measurements": sum(len(v) for v in extra.values()),
+        "methods": {name: _summaries(s, seed) for name, s in scores.items()},
+        "dexter": "included" if dexter else "not run (eval --dexter)",
+        "comparisons": comparisons,
+        "tuning": {
+            "objective": "0.5 * hit@1 + 0.5 * (1 - false-positive rate), on train",
+            "hypopg": hypopg_tuning,
+            "ranker": ranker_tuning,
+        },
+        "ranker": {
+            "params": best["params"] | ranker.FIXED,
+            "threshold": best["threshold"],
+            "features": list(features.NAMES),
+            "feature_importance_gain": dict(
+                zip(
+                    features.NAMES,
+                    (float(v) for v in model.feature_importance("gain")),
+                    strict=True,
+                )
+            ),
+            "model_sha256": model_sha,
+            "model_path": str(MODEL_PATH),
+            "train_queries": len(train),
+        },
+    }
+
+
+def _write_picks(
+    path: Path,
+    records: Sequence[dict[str, Any]],
+    picks: Mapping[str, Mapping[str, list[IndexCandidate]]],
+) -> None:
+    """Per query: its schema and the union of all methods' picks within the budget."""
+    out = {}
+    for r in records:
+        union: dict[Any, IndexCandidate] = {}
+        for by_query in picks.values():
+            for c in by_query[r["query_id"]][:BUDGET]:
+                union.setdefault(key(c), c)
+        out[r["query_id"]] = {
+            "schema": r["schema"],
+            "picks": [c.model_dump(mode="json") for c in union.values()],
+        }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=1) + "\n")

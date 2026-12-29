@@ -580,10 +580,71 @@ def _print_analysis(result: Analysis) -> None:
 
 
 @app.command(name="eval")
-def evaluate() -> None:
-    """Run the evaluation and write results/ (phase 4)."""
-    typer.echo("eval is not implemented yet (phase 4)", err=True)
-    raise typer.Exit(2)
+def evaluate(
+    split: Annotated[str, typer.Option(help="validation (the test split opens in phase 6).")] = (
+        "validation"
+    ),
+    dexter: Annotated[
+        bool, typer.Option(help="First collect Dexter suggestions (Docker, resumable).")
+    ] = False,
+    measure_missing: Annotated[
+        bool,
+        typer.Option(help="Measure picks labelling never measured, then rebuild (resumable)."),
+    ] = False,
+    seed: SeedOption = 2026,
+    noise_path: NoiseOption = NOISE_PROFILE,
+    out: OutOption = None,
+) -> None:
+    """Tune on train, score every method on a split, write results/phase4/<split>_report.json."""
+    from querydatabase.eval import data, extra, report
+    from querydatabase.eval import dexter as dexter_run
+
+    try:
+        records = data.load(split)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    out = out or Path(f"results/phase4/{split}_report.json")
+    settings = Settings.from_env()
+
+    if dexter:
+        path = report.dexter_path(split)
+        todo = len(records) - len(_done_ids(path))
+        for i, result in enumerate(dexter_run.run(settings.sandbox_runner_dsn, records, path), 1):
+            found = len(result["indexes"])
+            typer.echo(f"dexter [{i}/{todo}] {result['query_id']} {result['status']} {found}")
+
+    typer.echo("tuning on train and scoring ...")
+    result = report.build(split, seed)
+    if measure_missing:
+        picks = extra.load_picks(report.picks_path(split))
+        todo_picks = extra.missing(records, picks, report.extra_path(split))
+        total = sum(len(v) for v in todo_picks.values())
+        typer.echo(f"measuring {total} picks over {len(todo_picks)} queries")
+        noise_model, _ = _noise(noise_path)
+        started, count = time.monotonic(), 0
+        for query_id, lines in extra.measure_missing(
+            settings.sandbox_ddl_dsn, records, todo_picks, report.extra_path(split), noise_model
+        ):
+            count += len(lines)
+            eta = (time.monotonic() - started) / count * (total - count) / 60
+            typer.echo(f"[{count}/{total}] {query_id}  eta {eta:.0f} min")
+        result = report.build(split, seed)
+
+    _write_results(out, result)
+    for name, summary in result["methods"].items():
+        s = summary["all"]
+        row = "  ".join(
+            f"{metric}={s[metric]['value']:.3f}"
+            for metric in ("hit_at_1", "hit_at_3", "regret", "false_positive_rate")
+            if s[metric]["value"] is not None
+        )
+        typer.echo(f"{name:<22} {row}  unknown={s['unknown_picks']}")
+
+
+def _done_ids(path: Path) -> set[str]:
+    from querydatabase.datagen import label as labeller
+
+    return {r["query_id"] for r in labeller.read_records(path)}
 
 
 if __name__ == "__main__":
