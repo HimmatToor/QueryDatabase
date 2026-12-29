@@ -129,3 +129,9 @@ Join Order Benchmark uses its own 113 queries rather than generated ones, becaus
 ## 2026-12-27: Full JOB despite the 5 GB guideline
 
 The IMDB snapshot loads at 7.39 GB with primary keys (`data/job.manifest.json`); `cast_info` alone is 2.9 GB. The 5 GB guideline exists because Postgres gets about 4 GB of RAM, so larger tables do not stay cached and timings get noisier. JOB is kept unchanged anyway: subsetting the data would change what its 113 queries measure and break comparison with published results. It is test-only, queries over the 10 s cap are skipped and counted, and drift checks mark noisy measurements unstable. An A/A check on one JOB query (decoy index, no labels) confirms the pass-noise model still holds at this size.
+
+## 2026-12-30: Phase 4 baselines: Dexter in, frontier model out
+
+The optional frontier-model baseline is not included. At Opus 5.5 batch prices it was projected at about $14-32 for validation and test, and it would send schemas and queries to an external service; the spec lists it as optional. Dexter, the existing open-source advisor, runs from its official Docker image as a one-off container in suggest-only mode against the sandbox, so it adds no permanent service and never builds a real index.
+
+Picks that no labelling run measured (common for Rules only and Dexter, which are not limited to the measured pool) are measured on the validation split with the labelling protocol (`eval --measure-missing`), so every method is scored on measured times. Until they are measured they count as unknown, never as hits.
