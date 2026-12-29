@@ -135,3 +135,17 @@ The IMDB snapshot loads at 7.39 GB with primary keys (`data/job.manifest.json`);
 The optional frontier-model baseline is not included. At Opus 5.5 batch prices it was projected at about $14-32 for validation and test, and it would send schemas and queries to an external service; the spec lists it as optional. Dexter, the existing open-source advisor, runs from its official Docker image as a one-off container in suggest-only mode against the sandbox, so it adds no permanent service and never builds a real index.
 
 Picks that no labelling run measured (common for Rules only and Dexter, which are not limited to the measured pool) are measured on the validation split with the labelling protocol (`eval --measure-missing`), so every method is scored on measured times. Until they are measured they count as unknown, never as hits.
+
+## 2026-12-30: Evaluation metrics and the shared 5 ms rule
+
+Every method gets a budget of 3 picks per query. Hit@k counts improvable queries (a measured helpful index exists) with a helpful pick in the first k. Regret is the share of the best measured time saving (1 - 1/speedup) that the first pick loses, floored so it lies in [0, 1]. Because saving compresses large speedups (10x and 20x save 90% and 95%), the report also gives the speedup shortfall: the geometric mean of best speedup over the first pick's speedup. The false-positive rate is the share of unimprovable queries that got any pick. Intervals are percentile bootstraps over queries (2,000 resamples, seeded); ranker and HypoPG are compared with a paired bootstrap on the same queries.
+
+All methods except "no new index" skip queries that ran under 5 ms: by definition no index can save the 5 ms that "helpful" needs, so this is a rule of the advisor rather than something any method should get credit for learning.
+
+## 2026-12-30: Ranker tuning without touching validation
+
+The ranker (LightGBM LambdaMART, native API, deterministic, one thread) is trained on measured candidates only, grouped by query, with relevance 0 (not helpful), 1 (below 2x), 2 (2x to 10x), 3 (10x or more). Unstable measurements are left out. Features are the SPEC section 8 list computed from the record and table statistics, with no schema or table identifiers; index size is an estimate from row count and column types.
+
+Hyperparameters and the "recommend nothing" threshold on the top score are chosen by 5-fold cross-validation on train that keeps each schema in one fold, maximising 0.5 * hit@1 + 0.5 * (1 - false-positive rate). The objective weighs finding a helpful index and staying quiet equally, which matches the two ways the advisor can be wrong. HypoPG's cost-ratio cut-off is tuned on train with the same objective, so the comparison is not a tuned model against an untuned rule; the fixed 0.9 cut-off is reported too. Validation is only scored, once tuning is done.
+
+Within cross-validation the ranker ranks only measured candidates, since other picks cannot be scored. On validation it ranks every candidate, as it would in use, and its unmeasured picks are measured by `eval --measure-missing`. A "measured pool" variant is reported alongside, as the like-for-like comparison with HypoPG, whose top picks were always measured because HypoPG chose most of the measured pool.
