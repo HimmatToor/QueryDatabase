@@ -1,6 +1,7 @@
 """Command-line entry point: `querydatabase <command>`."""
 
 import json
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -9,41 +10,18 @@ import psycopg
 import typer
 
 from querydatabase import __version__
+from querydatabase.catalog import load_catalog
 from querydatabase.config import SANDBOX_SETTINGS, Settings
 from querydatabase.contracts import Analysis, IndexCandidate
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="PostgreSQL index advisor.")
 load_app = typer.Typer(no_args_is_help=True, help="Load benchmark datasets into the sandbox.")
 app.add_typer(load_app, name="load")
+datagen_app = typer.Typer(no_args_is_help=True, help="Generate dataset workloads.")
+app.add_typer(datagen_app, name="datagen")
 
 DATA_DIR = Path("data")
-
-
-@app.callback()
-def main() -> None:
-    """QueryDatabase: models propose, Postgres decides."""
-
-
-@load_app.command("tpch")
-def load_tpch(
-    sf: Annotated[float, typer.Option(help="TPC-H scale factor (1 is about 1 GB).")] = 0.1,
-) -> None:
-    """Generate TPC-H locally and load it into schema `tpch` (replaces existing data)."""
-    from querydatabase.datasets import tpch
-
-    counts = tpch.load(Settings.from_env().sandbox_ddl_dsn, sf, manifest_dir=DATA_DIR)
-    for table, rows in counts.items():
-        typer.echo(f"{table:<10} {rows:>10,}")
-
-
-@load_app.command("fixtures")
-def load_fixtures() -> None:
-    """Create the small deterministic tables in schema `fixtures` (replaces existing)."""
-    from querydatabase.datasets import fixtures
-
-    fixtures.load(Settings.from_env().sandbox_ddl_dsn)
-    typer.echo(f"loaded schema {fixtures.SCHEMA}")
-
+RAW_DIR = DATA_DIR / "raw"  # third-party downloads; ignored by git
 
 SqlOption = Annotated[Path, typer.Option("--sql", help="File with one SELECT.")]
 SchemaOption = Annotated[str, typer.Option(help="Schema the query runs against.")]
@@ -64,6 +42,236 @@ def _noise(path: Path) -> tuple[tuple[float, float] | None, dict[str, Any] | Non
         return None, None
     model = (float(profile["absolute_ms"]), float(profile["relative"]))
     return model, profile | {"path": str(path)}
+
+
+@app.callback()
+def main() -> None:
+    """QueryDatabase: models propose, Postgres decides."""
+
+
+@load_app.command("tpch")
+def load_tpch(
+    sf: Annotated[float, typer.Option(help="TPC-H scale factor (1 is about 1 GB).")] = 0.1,
+    schema: Annotated[str, typer.Option(help="Target schema; the dataset uses tpch_sf1.")] = "tpch",
+) -> None:
+    """Generate TPC-H locally and load it into a schema (replaces existing data)."""
+    from querydatabase.datasets import tpch
+
+    counts = tpch.load(Settings.from_env().sandbox_ddl_dsn, sf, DATA_DIR, schema)
+    for table, rows in counts.items():
+        typer.echo(f"{table:<10} {rows:>10,}")
+
+
+@load_app.command("synthetic")
+def load_synthetic(
+    domains: Annotated[
+        list[str] | None, typer.Argument(help="Domains to load, e.g. clinic banking. Default: all.")
+    ] = None,
+    seed: Annotated[int, typer.Option(help="Generator seed.")] = 2026,
+    scale: Annotated[float, typer.Option(help="Row-count scale; 1.0 for the dataset.")] = 1.0,
+) -> None:
+    """Generate synthetic schemas (syn_<domain>) and load them into the sandbox."""
+    from querydatabase.datagen.schemas import DOMAINS, generate
+    from querydatabase.datasets import synthetic
+
+    dsn = Settings.from_env().sandbox_ddl_dsn
+    for domain in domains or list(DOMAINS):
+        if domain not in DOMAINS:
+            raise typer.BadParameter(f"unknown domain {domain!r}")
+        manifest = synthetic.load(dsn, generate(domain, seed, scale), manifest_dir=DATA_DIR)
+        size = manifest["bytes"] / 1e9
+        typer.echo(f"{manifest['schema']:<22} {size:5.2f} GB  {manifest['load_seconds']:6.1f} s")
+
+
+@load_app.command("job")
+def load_job() -> None:
+    """Download and load the Join Order Benchmark (IMDB) and write its 113-query workload."""
+    from querydatabase.datagen import queries
+    from querydatabase.datasets import job
+
+    manifest = job.load(Settings.from_env().sandbox_ddl_dsn, RAW_DIR / "job", DATA_DIR)
+    workload = job.workload(RAW_DIR / "job")
+    queries.save(workload, DATA_DIR / "queries" / f"{job.SCHEMA}.jsonl")
+    typer.echo(f"{job.SCHEMA} {manifest['bytes'] / 1e9:.2f} GB  {len(workload)} queries")
+
+
+@load_app.command("stackexchange")
+def load_stackexchange() -> None:
+    """Download and load one Stack Exchange site (generate its workload with datagen queries)."""
+    from querydatabase.datasets import stackexchange
+
+    manifest = stackexchange.load(
+        Settings.from_env().sandbox_ddl_dsn, RAW_DIR / "stackexchange", DATA_DIR
+    )
+    typer.echo(f"{stackexchange.SCHEMA} {manifest['bytes'] / 1e9:.2f} GB")
+    for table, rows in manifest["row_counts"].items():
+        typer.echo(f"  {table:<12} {rows:>10,}")
+
+
+@datagen_app.command("queries")
+def datagen_queries(
+    schema: Annotated[str, typer.Option(help="Loaded schema, e.g. syn_clinic or tpch.")],
+    count: Annotated[int, typer.Option(help="Number of distinct queries.")] = 200,
+    seed: Annotated[int, typer.Option(help="Generator seed.")] = 2026,
+) -> None:
+    """Generate a query workload for a loaded schema into data/queries/<schema>.jsonl."""
+    from collections import Counter
+
+    from querydatabase.datagen import queries
+    from querydatabase.datasets import stackexchange, tpch
+
+    # Datasets without FK constraints supply their relationships as metadata.
+    known: tuple[tuple[str, str, str, str], ...] = ()
+    if schema.startswith(tpch.SCHEMA):
+        known = tpch.FOREIGN_KEYS
+    elif schema == stackexchange.SCHEMA:
+        known = stackexchange.FOREIGN_KEYS
+    fks = [queries.ForeignKey(*k) for k in known] if known else None
+    with psycopg.connect(Settings.from_env().sandbox_runner_dsn, autocommit=True) as conn:
+        generated = queries.generate(conn, schema, count, seed, fks)
+    path = DATA_DIR / "queries" / f"{schema}.jsonl"
+    queries.save(generated, path)
+    shapes = Counter(q.shape for q in generated)
+    typer.echo(f"{len(generated)} queries -> {path}  {dict(sorted(shapes.items()))}")
+
+
+@app.command()
+def label(
+    schema: Annotated[str, typer.Option(help="Schema with a workload in data/queries/.")],
+    limit: Annotated[
+        int | None, typer.Option(help="Stop once this many records exist for the schema.")
+    ] = None,
+    seed: SeedOption = 2026,
+    noise_path: NoiseOption = NOISE_PROFILE,
+) -> None:
+    """Label a schema's workload by measurement into data/labels/<schema>.jsonl (resumable)."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.datagen import queries, splits
+
+    split = splits.load().get(schema)
+    if split is None:
+        raise typer.BadParameter(f"{schema} has no split in {splits.MANIFEST}")
+    workload = queries.read(DATA_DIR / "queries" / f"{schema}.jsonl")
+    out = DATA_DIR / "labels" / f"{schema}.jsonl"
+    noise_model, _ = _noise(noise_path)
+    target = min(limit or len(workload), len(workload))
+    started = time.monotonic()
+    done_before = len(labeller.read_records(out))
+    for count, record in enumerate(
+        labeller.label_schema(
+            Settings.from_env().sandbox_ddl_dsn,
+            schema,
+            split,
+            workload,
+            out,
+            seed=seed,
+            noise=noise_model,
+            limit=limit,
+        ),
+        start=done_before + 1,
+    ):
+        per_query = (time.monotonic() - started) / (count - done_before)
+        eta = per_query * (target - count) / 60
+        if split == "test":  # never look at test outcomes before phase 6
+            typer.echo(f"[{count}/{target}] done  eta {eta:.0f} min")
+            continue
+        outcome = record["status"]
+        if outcome == "labelled":
+            best = record["label"]["speedup"]
+            outcome = f"best x{best:.2f}" if best else "no index helps"
+        seconds = record.get("seconds", 0.0)
+        typer.echo(
+            f"[{count}/{target}] {record['query_id']} {outcome:<16} {seconds:5.1f}s  "
+            f"eta {eta:.0f} min"
+        )
+
+
+@datagen_app.command("report")
+def datagen_report(
+    schemas: Annotated[list[str], typer.Argument(help="Schemas whose labels to summarise.")],
+    out: Annotated[Path, typer.Option(help="Report path.")] = Path(
+        "results/phase3/pilot_report.json"
+    ),
+    planned: Annotated[int, typer.Option(help="Dataset size to project time for.")] = 4000,
+) -> None:
+    """Summarise labelled records (training and validation only) into a report."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.datagen import report
+
+    records = [
+        r for s in schemas for r in labeller.read_records(DATA_DIR / "labels" / f"{s}.jsonl")
+    ]
+    summary = report.summarize(records, planned)
+    _write_results(out, {"summary": summary, "samples": report.samples(records)})
+    typer.echo(json.dumps(summary, indent=2, default=str))
+
+
+@datagen_app.command("counts")
+def datagen_counts(
+    out: Annotated[Path, typer.Option(help="Report path.")] = Path(
+        "results/phase3/split_counts.json"
+    ),
+) -> None:
+    """Record status counts for every labelled schema, test split included (no outcomes)."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.datagen import report
+
+    records = [
+        r for p in sorted((DATA_DIR / "labels").glob("*.jsonl")) for r in labeller.read_records(p)
+    ]
+    by_schema = report.counts(records)
+    totals: dict[str, dict[str, int]] = {}
+    for key, statuses in by_schema.items():
+        split = totals.setdefault(key.split("/")[0], {})
+        for status, n in statuses.items():
+            split[status] = split.get(status, 0) + n
+    _write_results(out, {"by_split": totals, "by_schema": by_schema})
+    typer.echo(json.dumps(totals, indent=2))
+
+
+@datagen_app.command("splits")
+def datagen_splits(seed: Annotated[int, typer.Option(help="Split seed.")] = 2026) -> None:
+    """Assign schemas to train/validation/test and write data/splits.manifest.json."""
+    from querydatabase.datagen import splits
+
+    manifest = splits.write_manifest(seed)
+    for name in ("train", "validation", "test"):
+        members = [s for s, v in manifest["splits"].items() if v == name]
+        typer.echo(f"{name:<10} {len(members):>2}  {' '.join(members)}")
+
+
+@datagen_app.command("leakage")
+def datagen_leakage(
+    out: Annotated[Path, typer.Option(help="Report path.")] = Path("results/phase3/leakage.json"),
+) -> None:
+    """Leakage test over every generated workload in data/queries/. Fails on any leak."""
+    from querydatabase.datagen import queries, splits
+
+    assignment = splits.load()
+    workloads = [queries.read(p) for p in sorted((DATA_DIR / "queries").glob("*.jsonl"))]
+    pairs = [(q.schema, q.sql) for workload in workloads for q in workload]
+    columns: dict[str, set[tuple[str, str]]] = {}
+    with psycopg.connect(Settings.from_env().sandbox_runner_dsn) as conn:
+        for schema in sorted({s for s, _ in pairs}):
+            catalog = load_catalog(conn, schema)
+            columns[schema] = {(t, c) for t, cols in catalog.items() for c in cols}
+    report = splits.leakage_report(assignment, columns, pairs)
+    _write_results(out, report)
+    typer.echo(
+        f"{'PASSED' if report['passed'] else 'FAILED'}: {report['queries']} queries, "
+        f"{report['templates']} templates, {report['templates_in_several_splits']} shared"
+    )
+    if not report["passed"]:
+        raise typer.Exit(1)
+
+
+@load_app.command("fixtures")
+def load_fixtures() -> None:
+    """Create the small deterministic tables in schema `fixtures` (replaces existing)."""
+    from querydatabase.datasets import fixtures
+
+    fixtures.load(Settings.from_env().sandbox_ddl_dsn)
+    typer.echo(f"loaded schema {fixtures.SCHEMA}")
 
 
 def _write_results(path: Path | None, payload: dict[str, Any]) -> None:
@@ -157,15 +365,22 @@ def aa(
     seed: SeedOption = 0,
     out: OutOption = None,
     noise_path: NoiseOption = NOISE_PROFILE,
+    sql_file: Annotated[
+        Path | None, typer.Option("--sql", help="Run one query instead of the built-in suite.")
+    ] = None,
+    schema_name: Annotated[str, typer.Option("--schema", help="Schema for --sql.")] = "public",
 ) -> None:
     """A/A test: build an index the query cannot use and check nothing looks helpful."""
     from querydatabase.pipeline import aa_suite, aa_summary, aa_trials
 
     settings = Settings.from_env()
     noise_model, profile = _noise(noise_path)
+    suite = (
+        [(sql_file.stem, schema_name, sql_file.read_text())] if sql_file is not None else aa_suite()
+    )
     per_query = []
     everything = []
-    for position, (query_id, schema, query) in enumerate(aa_suite()):
+    for position, (query_id, schema, query) in enumerate(suite):
         env_id, decoy, measurements = aa_trials(
             settings.sandbox_ddl_dsn,
             query_id,
@@ -369,3 +584,7 @@ def evaluate() -> None:
     """Run the evaluation and write results/ (phase 4)."""
     typer.echo("eval is not implemented yet (phase 4)", err=True)
     raise typer.Exit(2)
+
+
+if __name__ == "__main__":
+    app()

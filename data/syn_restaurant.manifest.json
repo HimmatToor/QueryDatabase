@@ -1,0 +1,30 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_restaurant",
+  "domain": "restaurant",
+  "seed": 2026,
+  "tables": {
+    "diner": 7984,
+    "venue": 9476,
+    "dish": 61,
+    "chef": 1232,
+    "tab": 5333346,
+    "reservation_slot": 1460212,
+    "tab_item": 2277246
+  },
+  "existing_indexes": {
+    "diner": [],
+    "venue": [],
+    "dish": [],
+    "chef": [],
+    "tab": [
+      [
+        "chef_id"
+      ]
+    ],
+    "reservation_slot": [],
+    "tab_item": []
+  },
+  "bytes": 1043873792,
+  "load_seconds": 41.1
+}

@@ -1,0 +1,31 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_clinic",
+  "domain": "clinic",
+  "seed": 2026,
+  "tables": {
+    "patient": 17380,
+    "doctor": 55,
+    "visit": 1399953,
+    "admission": 1075358,
+    "prescription": 950328,
+    "dose": 1483544
+  },
+  "existing_indexes": {
+    "patient": [],
+    "doctor": [],
+    "visit": [],
+    "admission": [],
+    "prescription": [
+      [
+        "patient_id"
+      ],
+      [
+        "doctor_id"
+      ]
+    ],
+    "dose": []
+  },
+  "bytes": 577339392,
+  "load_seconds": 22.5
+}

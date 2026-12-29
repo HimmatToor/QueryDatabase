@@ -1,0 +1,22 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_ticketing",
+  "domain": "ticketing",
+  "seed": 2026,
+  "tables": {
+    "requester": 90838,
+    "team": 4126,
+    "product_area": 51523,
+    "ticket": 2153505,
+    "escalation": 3457793
+  },
+  "existing_indexes": {
+    "requester": [],
+    "team": [],
+    "product_area": [],
+    "ticket": [],
+    "escalation": []
+  },
+  "bytes": 759242752,
+  "load_seconds": 29.8
+}

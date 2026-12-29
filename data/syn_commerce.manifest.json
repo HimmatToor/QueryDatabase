@@ -1,0 +1,30 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_commerce",
+  "domain": "commerce",
+  "seed": 2026,
+  "tables": {
+    "customer": 7280,
+    "product": 12007,
+    "store": 4801,
+    "supplier": 13601,
+    "brand": 15165,
+    "purchase": 281537,
+    "refund": 631152,
+    "cart": 772102,
+    "purchase_line": 1391159
+  },
+  "existing_indexes": {
+    "customer": [],
+    "product": [],
+    "store": [],
+    "supplier": [],
+    "brand": [],
+    "purchase": [],
+    "refund": [],
+    "cart": [],
+    "purchase_line": []
+  },
+  "bytes": 333529088,
+  "load_seconds": 15.6
+}

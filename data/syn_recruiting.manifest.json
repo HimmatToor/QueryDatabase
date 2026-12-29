@@ -1,0 +1,20 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_recruiting",
+  "domain": "recruiting",
+  "seed": 2026,
+  "tables": {
+    "candidate": 12413,
+    "job_post": 6626,
+    "recruiter": 75945,
+    "application": 6000000
+  },
+  "existing_indexes": {
+    "candidate": [],
+    "job_post": [],
+    "recruiter": [],
+    "application": []
+  },
+  "bytes": 706052096,
+  "load_seconds": 22.7
+}

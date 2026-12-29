@@ -1,0 +1,33 @@
+{
+  "seed": 2026,
+  "method": "seeded shuffle of domains",
+  "splits": {
+    "job": "test",
+    "stackexchange": "test",
+    "syn_agriculture": "test",
+    "syn_airline": "train",
+    "syn_banking": "train",
+    "syn_billing": "train",
+    "syn_clinic": "train",
+    "syn_commerce": "train",
+    "syn_crm": "train",
+    "syn_education": "train",
+    "syn_energy": "train",
+    "syn_hotel": "validation",
+    "syn_hr": "validation",
+    "syn_insurance": "validation",
+    "syn_inventory": "train",
+    "syn_library": "train",
+    "syn_logistics": "test",
+    "syn_manufacturing": "train",
+    "syn_real_estate": "train",
+    "syn_recruiting": "test",
+    "syn_restaurant": "train",
+    "syn_social": "train",
+    "syn_sports": "train",
+    "syn_streaming": "train",
+    "syn_telemetry": "train",
+    "syn_ticketing": "train",
+    "tpch_sf1": "train"
+  }
+}

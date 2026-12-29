@@ -1,0 +1,32 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_real_estate",
+  "domain": "real_estate",
+  "seed": 2026,
+  "tables": {
+    "listing_agent": 50019,
+    "property_unit": 28674,
+    "neighborhood": 86010,
+    "buyer": 26669,
+    "viewing": 6000000,
+    "offer": 1518975
+  },
+  "existing_indexes": {
+    "listing_agent": [],
+    "property_unit": [],
+    "neighborhood": [],
+    "buyer": [],
+    "viewing": [
+      [
+        "property_unit_id"
+      ]
+    ],
+    "offer": [
+      [
+        "listing_agent_id"
+      ]
+    ]
+  },
+  "bytes": 985432064,
+  "load_seconds": 35.5
+}

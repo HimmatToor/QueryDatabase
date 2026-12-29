@@ -16,6 +16,20 @@ from psycopg import sql
 
 SCHEMA = "tpch"
 TABLES = ("region", "nation", "part", "supplier", "partsupp", "customer", "orders", "lineitem")
+
+# Spec relationships, as (table, column, ref_table, ref_column). Not declared as
+# constraints: Postgres uses FK constraints in join estimates, which would change plans.
+FOREIGN_KEYS = (
+    ("nation", "n_regionkey", "region", "r_regionkey"),
+    ("supplier", "s_nationkey", "nation", "n_nationkey"),
+    ("customer", "c_nationkey", "nation", "n_nationkey"),
+    ("partsupp", "ps_partkey", "part", "p_partkey"),
+    ("partsupp", "ps_suppkey", "supplier", "s_suppkey"),
+    ("orders", "o_custkey", "customer", "c_custkey"),
+    ("lineitem", "l_orderkey", "orders", "o_orderkey"),
+    ("lineitem", "l_partkey", "part", "p_partkey"),
+    ("lineitem", "l_suppkey", "supplier", "s_suppkey"),
+)
 _PACKAGE = files(__package__)
 
 
@@ -28,8 +42,10 @@ def queries() -> dict[str, str]:
     }
 
 
-def load(dsn: str, scale_factor: float, manifest_dir: Path | None = None) -> dict[str, int]:
-    """Replace schema `tpch` with freshly generated data. Returns row counts per table."""
+def load(
+    dsn: str, scale_factor: float, manifest_dir: Path | None = None, schema: str = SCHEMA
+) -> dict[str, int]:
+    """Replace `schema` with freshly generated data. Returns row counts per table."""
     import duckdb  # data group only; not needed to run the advisor
 
     started = time.monotonic()
@@ -42,9 +58,9 @@ def load(dsn: str, scale_factor: float, manifest_dir: Path | None = None) -> dic
             duck.execute(f"COPY {table} TO '{Path(tmp) / table}.csv' (HEADER)")
 
         with psycopg.connect(dsn) as conn:
-            conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(SCHEMA)))
-            conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(SCHEMA)))
-            conn.execute(sql.SQL("SET search_path = {}").format(sql.Identifier(SCHEMA)))
+            conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(schema)))
+            conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+            conn.execute(sql.SQL("SET search_path = {}").format(sql.Identifier(schema)))
             conn.execute(_PACKAGE.joinpath("schema.sql").read_text())
             for table in TABLES:
                 copy_sql = sql.SQL("COPY {} FROM STDIN (FORMAT csv, HEADER true)").format(
@@ -71,12 +87,13 @@ def load(dsn: str, scale_factor: float, manifest_dir: Path | None = None) -> dic
         manifest_dir.mkdir(parents=True, exist_ok=True)
         manifest = {
             "dataset": "tpch",
+            "schema": schema,
             "scale_factor": scale_factor,
             "generator": f"duckdb {duckdb.__version__} tpch extension",
             "row_counts": counts,
             "load_seconds": round(time.monotonic() - started, 1),
             "loaded_at": datetime.now(UTC).isoformat(timespec="seconds"),
         }
-        path = manifest_dir / f"tpch-sf{scale_factor:g}.manifest.json"
+        path = manifest_dir / f"{schema}-sf{scale_factor:g}.manifest.json"
         path.write_text(json.dumps(manifest, indent=2) + "\n")
     return counts

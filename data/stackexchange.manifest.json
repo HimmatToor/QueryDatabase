@@ -1,0 +1,19 @@
+{
+  "dataset": "stackexchange",
+  "schema": "stackexchange",
+  "site": "dba.stackexchange.com",
+  "data_url": "https://archive.org/download/stackexchange/dba.stackexchange.com.7z",
+  "data_sha256": "4db21874f8bad5e6cfc4dcba9c6489bd27a571cbec62f402f0a7b7ebb702bc0e",
+  "licence": "CC BY-SA 2.5/3.0/4.0 by post date; derivatives carry the same licence",
+  "row_counts": {
+    "users": 248141,
+    "posts": 243410,
+    "comments": 347838,
+    "votes": 911783,
+    "badges": 429421,
+    "tags": 1242,
+    "post_links": 20194
+  },
+  "bytes": 586833920,
+  "load_seconds": 102.0
+}

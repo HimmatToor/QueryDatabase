@@ -1,0 +1,28 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_hr",
+  "domain": "hr",
+  "seed": 2026,
+  "tables": {
+    "employee": 12273,
+    "department": 506,
+    "office": 367,
+    "manager": 19708,
+    "job_grade": 219,
+    "leave_request": 483564,
+    "payroll_run": 710371,
+    "payslip_line": 1638527
+  },
+  "existing_indexes": {
+    "employee": [],
+    "department": [],
+    "office": [],
+    "manager": [],
+    "job_grade": [],
+    "leave_request": [],
+    "payroll_run": [],
+    "payslip_line": []
+  },
+  "bytes": 343769088,
+  "load_seconds": 12.3
+}

@@ -1,0 +1,32 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_banking",
+  "domain": "banking",
+  "seed": 2026,
+  "tables": {
+    "holder": 13559,
+    "branch": 90,
+    "card": 37502,
+    "merchant": 32848,
+    "officer": 525,
+    "transfer": 484154,
+    "card_payment": 1611927,
+    "installment": 3151995
+  },
+  "existing_indexes": {
+    "holder": [],
+    "branch": [],
+    "card": [],
+    "merchant": [],
+    "officer": [],
+    "transfer": [
+      [
+        "officer_id"
+      ]
+    ],
+    "card_payment": [],
+    "installment": []
+  },
+  "bytes": 656105472,
+  "load_seconds": 33.9
+}

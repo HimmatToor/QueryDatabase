@@ -1,0 +1,31 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_logistics",
+  "domain": "logistics",
+  "seed": 2026,
+  "tables": {
+    "depot": 111442,
+    "carrier": 59952,
+    "vehicle": 47577,
+    "route": 207,
+    "client": 15672,
+    "shipment": 6000000
+  },
+  "existing_indexes": {
+    "depot": [],
+    "carrier": [],
+    "vehicle": [],
+    "route": [],
+    "client": [],
+    "shipment": [
+      [
+        "route_id"
+      ],
+      [
+        "vehicle_id"
+      ]
+    ]
+  },
+  "bytes": 812679168,
+  "load_seconds": 36.0
+}

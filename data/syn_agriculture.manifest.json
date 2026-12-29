@@ -1,0 +1,24 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_agriculture",
+  "domain": "agriculture",
+  "seed": 2026,
+  "tables": {
+    "farm": 24087,
+    "field_plot": 217,
+    "crop": 68813,
+    "harvest": 5077125
+  },
+  "existing_indexes": {
+    "farm": [],
+    "field_plot": [],
+    "crop": [],
+    "harvest": [
+      [
+        "field_plot_id"
+      ]
+    ]
+  },
+  "bytes": 610877440,
+  "load_seconds": 21.2
+}

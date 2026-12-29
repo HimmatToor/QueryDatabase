@@ -1,0 +1,28 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_social",
+  "domain": "social",
+  "seed": 2026,
+  "tables": {
+    "member": 81492,
+    "community": 107433,
+    "topic": 7944,
+    "badge": 60,
+    "post": 3354789,
+    "mention": 6000000
+  },
+  "existing_indexes": {
+    "member": [],
+    "community": [],
+    "topic": [],
+    "badge": [],
+    "post": [
+      [
+        "community_id"
+      ]
+    ],
+    "mention": []
+  },
+  "bytes": 949477376,
+  "load_seconds": 37.8
+}

@@ -1,0 +1,31 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_manufacturing",
+  "domain": "manufacturing",
+  "seed": 2026,
+  "tables": {
+    "machine": 3218,
+    "plant": 33837,
+    "part": 48303,
+    "shift": 1227,
+    "work_order": 3786532,
+    "operation": 6000000
+  },
+  "existing_indexes": {
+    "machine": [],
+    "plant": [],
+    "part": [],
+    "shift": [],
+    "work_order": [
+      [
+        "machine_id"
+      ],
+      [
+        "part_id"
+      ]
+    ],
+    "operation": []
+  },
+  "bytes": 1056407552,
+  "load_seconds": 40.6
+}

@@ -1,0 +1,24 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_hotel",
+  "domain": "hotel",
+  "seed": 2026,
+  "tables": {
+    "guest": 16422,
+    "property": 45364,
+    "room_type": 5061,
+    "channel": 106,
+    "booking": 4801529,
+    "stay": 695838
+  },
+  "existing_indexes": {
+    "guest": [],
+    "property": [],
+    "room_type": [],
+    "channel": [],
+    "booking": [],
+    "stay": []
+  },
+  "bytes": 714391552,
+  "load_seconds": 26.0
+}

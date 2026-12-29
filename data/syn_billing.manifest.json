@@ -1,0 +1,26 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_billing",
+  "domain": "billing",
+  "seed": 2026,
+  "tables": {
+    "account": 57503,
+    "plan": 499,
+    "region": 353,
+    "agent": 1117,
+    "invoice": 3704815,
+    "charge": 2366429,
+    "invoice_item": 4026344
+  },
+  "existing_indexes": {
+    "account": [],
+    "plan": [],
+    "region": [],
+    "agent": [],
+    "invoice": [],
+    "charge": [],
+    "invoice_item": []
+  },
+  "bytes": 1106247680,
+  "load_seconds": 42.5
+}

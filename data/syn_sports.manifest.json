@@ -1,0 +1,28 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_sports",
+  "domain": "sports",
+  "seed": 2026,
+  "tables": {
+    "athlete": 3714,
+    "club": 5267,
+    "venue_site": 74951,
+    "league": 188089,
+    "coach": 45937,
+    "fixture": 2162093,
+    "training_session": 1084179,
+    "transfer_deal": 863336
+  },
+  "existing_indexes": {
+    "athlete": [],
+    "club": [],
+    "venue_site": [],
+    "league": [],
+    "coach": [],
+    "fixture": [],
+    "training_session": [],
+    "transfer_deal": []
+  },
+  "bytes": 607813632,
+  "load_seconds": 20.4
+}

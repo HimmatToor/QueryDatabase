@@ -1,0 +1,1475 @@
+{
+  "summary": {
+    "records": 3765,
+    "schemas": {
+      "syn_hotel": 165,
+      "syn_hr": 165,
+      "syn_insurance": 165,
+      "syn_airline": 165,
+      "syn_banking": 165,
+      "syn_billing": 165,
+      "syn_clinic": 165,
+      "syn_commerce": 165,
+      "syn_crm": 165,
+      "syn_education": 165,
+      "syn_energy": 165,
+      "syn_inventory": 165,
+      "syn_library": 165,
+      "syn_manufacturing": 165,
+      "syn_real_estate": 165,
+      "syn_restaurant": 165,
+      "syn_social": 165,
+      "syn_sports": 165,
+      "syn_streaming": 165,
+      "syn_telemetry": 165,
+      "syn_ticketing": 165,
+      "tpch_sf1": 300
+    },
+    "status": {
+      "labelled": 3373,
+      "skipped_fast": 390,
+      "skipped_slow": 2
+    },
+    "labelled": 3373,
+    "fast_share_of_labelled": 0.09190631485324637,
+    "index_helps_share": 0.6406759561221465,
+    "no_index_helps_share_at_least_5ms": 0.2944825334639243,
+    "fast_threshold_ms": 5.0,
+    "seconds_per_record": {
+      "min": 0.005352501990273595,
+      "p25": 1.6460570030030794,
+      "median": 10.404503914993256,
+      "p75": 35.079290791996755,
+      "p90": 84.23635031701997,
+      "max": 936.3740364440018,
+      "mean": 32.312724555994784
+    },
+    "total_hours": 33.79372443147788,
+    "projected_hours_for_planned": 35.90302728443865,
+    "planned_queries": 4000,
+    "probe_ms": {
+      "min": 0.9858430130407214,
+      "p25": 7.169082993641496,
+      "median": 76.54042000649497,
+      "p75": 264.2290379735641,
+      "p90": 707.2403660276905,
+      "max": 14880.920658994,
+      "mean": 311.30036067550714
+    },
+    "best_speedup": {
+      "min": 1.2004515049532962,
+      "p25": 2.8371193587584167,
+      "median": 10.837570007422618,
+      "p75": 66.51033652904394,
+      "p90": 174.35205147002708,
+      "max": 2106.4762130924137,
+      "mean": 60.79487581668411
+    },
+    "helpful_candidates_per_improvable_query": {
+      "min": 1.0,
+      "p25": 2.0,
+      "median": 4.0,
+      "p75": 5.0,
+      "p90": 8.0,
+      "max": 10.0,
+      "mean": 4.115224433132809
+    },
+    "best_index_origin": {
+      "random": 893,
+      "rule": 1268
+    },
+    "hypopg_top_is_measured_best": 0.5668671911152244,
+    "measured_best_hypopg_rank": {
+      "0": 14,
+      "1": 1225,
+      "2": 547,
+      "3": 227,
+      "4": 83,
+      "5": 40,
+      "6": 16,
+      "7": 5,
+      "8": 1,
+      "9": 2,
+      "10": 1
+    },
+    "measurement_status": {
+      "ok": 17522,
+      "unstable": 118
+    },
+    "by_shape": {
+      "aggregate": {
+        "labelled": 355,
+        "index_helps_share": 0.5070422535211268
+      },
+      "conjunction": {
+        "labelled": 547,
+        "index_helps_share": 0.7239488117001828
+      },
+      "exists": {
+        "labelled": 215,
+        "index_helps_share": 0.7023255813953488
+      },
+      "in_list": {
+        "labelled": 185,
+        "index_helps_share": 0.5567567567567567
+      },
+      "join": {
+        "labelled": 540,
+        "index_helps_share": 0.6833333333333333
+      },
+      "join_chain": {
+        "labelled": 396,
+        "index_helps_share": 0.6944444444444444
+      },
+      "like_prefix": {
+        "labelled": 124,
+        "index_helps_share": 0.0
+      },
+      "null_check": {
+        "labelled": 65,
+        "index_helps_share": 0.9230769230769231
+      },
+      "point": {
+        "labelled": 584,
+        "index_helps_share": 0.5941780821917808
+      },
+      "top_n": {
+        "labelled": 362,
+        "index_helps_share": 0.7734806629834254
+      }
+    }
+  },
+  "samples": [
+    {
+      "query_id": "syn_hotel-0000",
+      "shape": "in_list",
+      "sql": "SELECT t0.ended_at, t0.cost FROM stay t0 WHERE t0.phase IN ('done', 'pending')",
+      "probe_ms": 897.5848249974661,
+      "label": {
+        "index": {
+          "schema_name": "syn_hotel",
+          "table": "stay",
+          "columns": [
+            "phase",
+            "cost",
+            "ended_at"
+          ],
+          "include": [],
+          "source": "rule"
+        },
+        "speedup": 1.381684663765477,
+        "helpful_count": 1
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "stay",
+            "columns": [
+              "phase"
+            ],
+            "include": [
+              "ended_at",
+              "cost"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.182974760576424,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "stay",
+            "columns": [
+              "phase",
+              "cost",
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.381684663765477,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "stay",
+            "columns": [
+              "cost"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9097767796889407,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "stay",
+            "columns": [
+              "phase"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0467794091623024,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0001",
+      "shape": "join",
+      "sql": "SELECT t0.class_code, t0.ended_at, t0.cost, t0.property_id FROM booking t0 JOIN property t1 ON t1.id = t0.property_id WHERE t0.ended_at BETWEEN '2025-08-31'::date AND '2025-11-21'::date AND t1.enabled = true",
+      "probe_ms": 1540.84483202314,
+      "label": {
+        "index": {
+          "schema_name": "syn_hotel",
+          "table": "booking",
+          "columns": [
+            "ended_at"
+          ],
+          "include": [
+            "class_code",
+            "cost",
+            "property_id"
+          ],
+          "source": "rule"
+        },
+        "speedup": 2.815509927498558,
+        "helpful_count": 3
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at"
+            ],
+            "include": [
+              "class_code",
+              "cost",
+              "property_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.815509927498558,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.3762248485222028,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "cost",
+              "ended_at",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2276585723701656,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "property",
+            "columns": [
+              "id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9900722583521443,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "property",
+            "columns": [
+              "enabled"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.993031874392277,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0006",
+      "shape": "exists",
+      "sql": "SELECT p.external_ref, p.rank_value, p.id, p.created_on FROM property p WHERE EXISTS (SELECT 1 FROM booking c WHERE c.property_id = p.id AND c.tier = 1)",
+      "probe_ms": 737.4316350324079,
+      "label": {
+        "index": {
+          "schema_name": "syn_hotel",
+          "table": "booking",
+          "columns": [
+            "property_id",
+            "tier"
+          ],
+          "include": [],
+          "source": "rule"
+        },
+        "speedup": 4.9051878329986165,
+        "helpful_count": 5
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "property_id",
+              "tier"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 4.9051878329986165,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "property_id"
+            ],
+            "include": [
+              "tier"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.5005275003981846,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "property_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.4291650075033164,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "tier"
+            ],
+            "include": [
+              "property_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.3110342943713866,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "tier"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2367919908897116,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "property",
+            "columns": [
+              "external_ref"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9548886055907254,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0010",
+      "shape": "conjunction",
+      "sql": "SELECT count(*) FROM booking t0 WHERE t0.class_code = 18 AND t0.room_type_id = 966 AND t0.ended_at BETWEEN '2025-06-14'::date AND '2025-09-23'::date",
+      "probe_ms": 339.5098870387301,
+      "label": {
+        "index": {
+          "schema_name": "syn_hotel",
+          "table": "booking",
+          "columns": [
+            "room_type_id",
+            "class_code",
+            "ended_at"
+          ],
+          "include": [],
+          "source": "rule"
+        },
+        "speedup": 341.4863445161337,
+        "helpful_count": 10
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id",
+              "class_code",
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 341.4863445161337,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "class_code",
+              "room_type_id",
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 191.25082811553398,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 297.9611097935157,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at",
+              "room_type_id",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 253.00385698466386,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "class_code",
+              "ended_at",
+              "room_type_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 256.12482613783845,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 95.37535455310524,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id"
+            ],
+            "include": [
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 124.94928555137595,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "class_code",
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 22.199231040579555,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.5974625543657166,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 3.7231126081431474,
+          "index_used": true
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0013",
+      "shape": "point",
+      "sql": "SELECT t0.room_type_id, t0.ended_at, t0.class_code FROM booking t0 WHERE t0.room_type_id = 309",
+      "probe_ms": 338.9212159672752,
+      "label": {
+        "index": {
+          "schema_name": "syn_hotel",
+          "table": "booking",
+          "columns": [
+            "room_type_id",
+            "class_code"
+          ],
+          "include": [
+            "ended_at"
+          ],
+          "source": "rule"
+        },
+        "speedup": 133.61325080908125,
+        "helpful_count": 8
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id"
+            ],
+            "include": [
+              "ended_at",
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 85.09731030697117,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id",
+              "ended_at",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 114.75358802516556,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id",
+              "class_code"
+            ],
+            "include": [
+              "ended_at"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 133.61325080908125,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id",
+              "ended_at"
+            ],
+            "include": [
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 133.45118761586153,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "class_code",
+              "room_type_id",
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 121.83962095195172,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at",
+              "room_type_id",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 90.71468867283279,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 58.91802300623248,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at",
+              "room_type_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 51.28594971646845,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at"
+            ],
+            "include": [
+              "room_type_id",
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9920841330054464,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0121389118147812,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0014",
+      "shape": "null_check",
+      "sql": "SELECT t0.created_on, t0.class_code, t0.phase FROM booking t0 WHERE t0.ended_at IS NULL AND t0.tier = 2",
+      "probe_ms": 1610.7305510086007,
+      "label": {
+        "index": {
+          "schema_name": "syn_hotel",
+          "table": "booking",
+          "columns": [
+            "ended_at",
+            "tier"
+          ],
+          "include": [
+            "created_on",
+            "class_code",
+            "phase"
+          ],
+          "source": "rule"
+        },
+        "speedup": 1.3495379950050266,
+        "helpful_count": 3
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at",
+              "tier"
+            ],
+            "include": [
+              "created_on",
+              "class_code",
+              "phase"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.3495379950050266,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "phase",
+              "tier",
+              "class_code"
+            ],
+            "include": [
+              "created_on",
+              "ended_at"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2920819681272206,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "ended_at",
+              "tier"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2342623296739785,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "phase",
+              "tier",
+              "class_code"
+            ],
+            "include": [
+              "created_on"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.7693496355549118,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "class_code"
+            ],
+            "include": [
+              "tier"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9964319054480272,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0002",
+      "shape": "top_n",
+      "sql": "SELECT t0.created_on FROM room_type t0 WHERE t0.rank_value <= 29.26 ORDER BY t0.created_on ASC LIMIT 100",
+      "probe_ms": 6.756491027772427,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "created_on",
+              "rank_value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.8343461951587616,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "created_on"
+            ],
+            "include": [
+              "rank_value"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.7376005538134423,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "created_on"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.6801870371219254,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "rank_value",
+              "created_on"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.010159245200608,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "rank_value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.958338362396609,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0003",
+      "shape": "point",
+      "sql": "SELECT t0.class_code, t0.external_ref FROM room_type t0 WHERE t0.zone_id = 119",
+      "probe_ms": 1.5338659868575633,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "zone_id"
+            ],
+            "include": [
+              "class_code",
+              "external_ref"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2559309737908928,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "zone_id",
+              "class_code",
+              "external_ref"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.1431725754450093,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "zone_id",
+              "external_ref",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.3900515783364211,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "zone_id",
+              "class_code"
+            ],
+            "include": [
+              "external_ref"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2545072056271285,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "class_code",
+              "zone_id",
+              "external_ref"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2134577306793946,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "zone_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2457132973217693,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "class_code",
+              "zone_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.2166476986141985,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "external_ref"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9258748974200035,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "external_ref",
+              "zone_id"
+            ],
+            "include": [
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.4098622787650263,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0008",
+      "shape": "aggregate",
+      "sql": "SELECT t0.class_code, count(*), sum(t0.rank_value) FROM guest t0 WHERE t0.external_ref = '94f67c96aca7' GROUP BY t0.class_code",
+      "probe_ms": 14.588520978577435,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "external_ref"
+            ],
+            "include": [
+              "class_code",
+              "rank_value"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.034193557564884,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "external_ref"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 2.217402098814971,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "rank_value",
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.8997305883931024,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "class_code"
+            ],
+            "include": [
+              "rank_value",
+              "external_ref"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0667266906244155,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0009",
+      "shape": "in_list",
+      "sql": "SELECT t0.created_on FROM guest t0 WHERE t0.class_code IN (0, 2, 7, 9, 17)",
+      "probe_ms": 5.532053008209914,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "class_code"
+            ],
+            "include": [
+              "created_on"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.3035799918693511,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "class_code",
+              "created_on"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.5064985386350773,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "class_code"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.198807879382337,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "created_on"
+            ],
+            "include": [
+              "class_code"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.8936997236090887,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "guest",
+            "columns": [
+              "created_on"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.7594089930025505,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0011",
+      "shape": "exists",
+      "sql": "SELECT p.id, p.guest_id, p.external_ref, p.zone_id FROM room_type p WHERE p.guest_id = 4022 AND EXISTS (SELECT 1 FROM booking c WHERE c.room_type_id = p.id AND c.phase = 'done')",
+      "probe_ms": 6.484720041044056,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id",
+              "phase"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0479485263628574,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "phase",
+              "room_type_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9981106066775086,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "room_type_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9084881116092597,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "phase"
+            ],
+            "include": [
+              "room_type_id"
+            ],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.8828516727198029,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "booking",
+            "columns": [
+              "phase"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.05517084565408058,
+          "index_used": true
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "external_ref",
+              "id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 1.0597450060068776,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "room_type",
+            "columns": [
+              "id",
+              "guest_id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9438370166632225,
+          "index_used": false
+        }
+      ]
+    },
+    {
+      "query_id": "syn_hotel-0012",
+      "shape": "join",
+      "sql": "SELECT count(*) FROM booking t0 JOIN property t1 ON t1.id = t0.property_id WHERE t1.rank_value BETWEEN 17.43 AND 31.57",
+      "probe_ms": 680.0431750016287,
+      "label": {
+        "index": null,
+        "speedup": null,
+        "helpful_count": 0
+      },
+      "measured": [
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "property",
+            "columns": [
+              "rank_value"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9563109425425816,
+          "index_used": false
+        },
+        {
+          "candidate": {
+            "schema_name": "syn_hotel",
+            "table": "property",
+            "columns": [
+              "id"
+            ],
+            "include": [],
+            "source": "rule"
+          },
+          "status": "ok",
+          "speedup": 0.9304609833918869,
+          "index_used": false
+        }
+      ]
+    }
+  ]
+}

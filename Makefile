@@ -2,7 +2,7 @@
 -include .env
 export
 
-.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch
+.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch pilot dataset
 
 setup:  ## Install Python and dependencies
 	uv sync
@@ -45,3 +45,18 @@ load: load-tpch  ## Load every dataset the tests and A/A test need
 
 load-tpch:  ## Generate and load TPC-H into the sandbox, e.g. make load-tpch SF=1
 	uv run querydatabase load tpch --sf $(SF)
+
+PILOT_SCHEMAS = syn_clinic syn_banking syn_commerce syn_energy syn_telemetry
+pilot:  ## Label the 200-query pilot (2-3 hours; keep the Mac plugged in and idle)
+	caffeinate -i sh -c 'for s in $(PILOT_SCHEMAS); do uv run querydatabase label --schema $$s --limit 30 || exit 1; done; uv run querydatabase label --schema tpch_sf1 --limit 50'
+	uv run querydatabase datagen report $(PILOT_SCHEMAS) tpch_sf1
+
+# Splits from data/splits.manifest.json. Labels validation and train first, test last.
+VALIDATION_SCHEMAS = syn_hotel syn_hr syn_insurance
+TRAIN_SCHEMAS = syn_airline syn_banking syn_billing syn_clinic syn_commerce syn_crm \
+	syn_education syn_energy syn_inventory syn_library syn_manufacturing syn_real_estate \
+	syn_restaurant syn_social syn_sports syn_streaming syn_telemetry syn_ticketing
+TEST_SCHEMAS = syn_agriculture syn_logistics syn_recruiting
+dataset:  ## Label the full dataset (~25 h over several nights; resumable, rerun to continue)
+	caffeinate -i sh -c 'for s in $(VALIDATION_SCHEMAS) $(TRAIN_SCHEMAS) $(TEST_SCHEMAS); do uv run querydatabase label --schema $$s --limit 165 || exit 1; done; uv run querydatabase label --schema tpch_sf1 --limit 300 && uv run querydatabase label --schema job && uv run querydatabase label --schema stackexchange --limit 150'
+	uv run querydatabase datagen report $(VALIDATION_SCHEMAS) $(TRAIN_SCHEMAS) tpch_sf1 --out results/phase3/dataset_report.json

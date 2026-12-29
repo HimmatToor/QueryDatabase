@@ -1,0 +1,42 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_energy",
+  "domain": "energy",
+  "seed": 2026,
+  "tables": {
+    "meter": 5490,
+    "substation": 235,
+    "tariff": 173064,
+    "customer_site": 41217,
+    "feeder": 34332,
+    "meter_read": 398501,
+    "outage": 3104363,
+    "bill_cycle": 1163362
+  },
+  "existing_indexes": {
+    "meter": [],
+    "substation": [],
+    "tariff": [],
+    "customer_site": [],
+    "feeder": [],
+    "meter_read": [
+      [
+        "tariff_id"
+      ]
+    ],
+    "outage": [
+      [
+        "meter_id"
+      ],
+      [
+        "feeder_id"
+      ],
+      [
+        "customer_site_id"
+      ]
+    ],
+    "bill_cycle": []
+  },
+  "bytes": 967991296,
+  "load_seconds": 55.5
+}

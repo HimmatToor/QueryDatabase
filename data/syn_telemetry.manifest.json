@@ -1,0 +1,24 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_telemetry",
+  "domain": "telemetry",
+  "seed": 2026,
+  "tables": {
+    "device": 44018,
+    "site": 97619,
+    "firmware": 16467,
+    "reading_batch": 433982,
+    "alert": 1618522,
+    "reading": 2852153
+  },
+  "existing_indexes": {
+    "device": [],
+    "site": [],
+    "firmware": [],
+    "reading_batch": [],
+    "alert": [],
+    "reading": []
+  },
+  "bytes": 601677824,
+  "load_seconds": 28.7
+}

@@ -109,3 +109,23 @@ Fix: a two-part pass-noise model, sigma_log(t) = sqrt((a / t)^2 + r^2), with a f
 ## 2026-12-27: Drift fallback compares with the faster baseline pass
 
 The first Q17 run (`results/phase2/tpch_q17.json`) measured about 55 ms with the index against a 16-21 s baseline, but the first baseline pass slowed mid-pass, so all 3 attempts exceeded 10% drift and it was recorded as unstable. After the retries, the candidate is now compared with the faster baseline pass only, which can only understate the speedup; if it is still helpful the measurement is `ok` with `baseline_basis = "faster_pass"`, otherwise `unstable`. Drift also needs to exceed 1 ms, because sub-millisecond jitter is scheduler noise and such queries can never save the required 5 ms.
+
+## 2026-12-27: Procedural synthetic schemas, one domain each
+
+24 schemas, one per domain (commerce, clinic, logistics, ...), each with a seeded structure: 2-5 dimension tables (some small, some snowflaked), 1-3 fact tables with skewed foreign keys, sometimes a child table, and per-schema synonym choices for column names (`status`/`state`/`stage`, `created_at`/`logged_at`, ...). Columns cover uniform and power-law categories, a correlated pair (country from region, with noise), recency-skewed dates, lognormal amounts, nullable dates and free text; about 30% of fact foreign keys already have an index, so "already indexed" cases occur naturally. Data is generated in Postgres from `hashint8extended(row, salt)`, so a schema rebuilds identically from its seed. One domain per schema means the schema-level split also separates domains; variants of one template in different splits would have leaked structure.
+
+## 2026-12-27: Query generation from catalog metadata
+
+The generator reads columns, `pg_stats` and foreign keys, so it works unchanged on synthetic schemas, TPC-H (relationships supplied as metadata, not constraints, because Postgres uses FK constraints in join estimates) and later JOB and Stack Exchange. Ten shapes: point, conjunction, IN list, top-N, aggregate, join, join chain, EXISTS / NOT EXISTS, IS [NOT] NULL and LIKE prefix. Values come from a `TABLESAMPLE SYSTEM ... REPEATABLE` sample, so selectivity spreads widely and reruns match. Primary keys are never filtered (already indexed, so they teach nothing) and foreign keys only get equality filters. The sandbox collation is `en_US.utf8`, so `LIKE 'x%'` cannot use a plain B-tree: those queries are genuine "no B-tree helps" examples.
+
+## 2026-12-27: Dataset size is about 4,000 labelled queries
+
+The 200-query pilot (`results/phase3/pilot_report.json`) took 25.6 s per query on average: about 16 s on synthetic schemas and 55 s on TPC-H SF1, where a few slow queries dominate. Of the measured queries, 31% of those at 5 ms or more had no helpful index (target 20-50%), and 0.5% of measurements were unstable. HypoPG's top estimate was the measured best for only 51% of improvable queries, which is why the labeller measures the top 8 instead of trusting estimates.
+
+Target: 165 attempted queries per synthetic schema (24 schemas), 300 for TPC-H SF1, the 113 original JOB queries and about 150 generated Stack Exchange queries. After the 10% fast-query cap and the 10 s limit this gives roughly 4,000 labelled queries, the middle of the spec's 3,000-5,000 range. The pilot-based projection is about 25 hours of labelling, run over two or three nights; labelling resumes after interruption. 3,000 was rejected as thin for fine-tuning, and 5,000 as an extra night for little gain at this stage.
+
+Join Order Benchmark uses its own 113 queries rather than generated ones, because they are the reason the benchmark is credible: many-way joins on real, correlated data. It is loaded only if it fits under about 5 GB on disk, and IMDB-derived rows are never published (non-commercial licence). Stack Exchange uses the last official dump (April 2024, archive.org), not later community reuploads, one of which was reported to contain watermark rows.
+
+## 2026-12-27: Full JOB despite the 5 GB guideline
+
+The IMDB snapshot loads at 7.39 GB with primary keys (`data/job.manifest.json`); `cast_info` alone is 2.9 GB. The 5 GB guideline exists because Postgres gets about 4 GB of RAM, so larger tables do not stay cached and timings get noisier. JOB is kept unchanged anyway: subsetting the data would change what its 113 queries measure and break comparison with published results. It is test-only, queries over the 10 s cap are skipped and counted, and drift checks mark noisy measurements unstable. An A/A check on one JOB query (decoy index, no labels) confirms the pass-noise model still holds at this size.

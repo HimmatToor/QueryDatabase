@@ -1,0 +1,34 @@
+{
+  "dataset": "synthetic",
+  "schema": "syn_insurance",
+  "domain": "insurance",
+  "seed": 2026,
+  "tables": {
+    "policyholder": 22929,
+    "policy_type": 72689,
+    "adjuster": 79317,
+    "broker": 29099,
+    "vehicle_model": 12843,
+    "claim": 1036407,
+    "premium": 1521230,
+    "inspection": 724688,
+    "claim_line": 1387241
+  },
+  "existing_indexes": {
+    "policyholder": [],
+    "policy_type": [],
+    "adjuster": [],
+    "broker": [],
+    "vehicle_model": [],
+    "claim": [
+      [
+        "policyholder_id"
+      ]
+    ],
+    "premium": [],
+    "inspection": [],
+    "claim_line": []
+  },
+  "bytes": 594550784,
+  "load_seconds": 19.1
+}
