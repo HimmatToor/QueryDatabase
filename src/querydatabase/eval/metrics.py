@@ -195,3 +195,12 @@ def paired_difference(
             "ci95": [_point(float(v)) for v in interval],
         }
     return out
+
+
+def balanced_score(scores: Sequence[QueryScore]) -> float:
+    """Tuning objective: mean of hit@1 on improvable and 1 - FP rate on unimprovable queries."""
+    improvable = [s for s in scores if s.improvable]
+    unimprovable = [s for s in scores if not s.improvable]
+    hit = sum(s.hit1 for s in improvable) / len(improvable) if improvable else 0.0
+    fp = sum(s.recommended for s in unimprovable) / len(unimprovable) if unimprovable else 0.0
+    return 0.5 * hit + 0.5 * (1.0 - fp)
