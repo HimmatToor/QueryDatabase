@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from querydatabase.contracts import IndexCandidate
@@ -60,6 +62,7 @@ def test_best_first_pick_has_no_regret() -> None:
 def test_second_best_pick_loses_part_of_the_saving() -> None:
     s = score("q", "s", [B], MEASURED)
     assert s.hit1 and s.regret == pytest.approx(1 - 0.5 / 0.75)
+    assert s.log_shortfall == pytest.approx(math.log(2.0))
 
 
 def test_unmeasured_pick_is_unknown_and_never_a_hit() -> None:
@@ -86,6 +89,7 @@ def test_summary_rates_and_intervals() -> None:
     assert s["queries"] == 12 and s["improvable"] == 8
     assert s["hit_at_1"]["value"] == 0.75 and s["regret"]["value"] == 0.25
     assert s["false_positive_rate"]["value"] == 0.25
+    assert s["speedup_shortfall"]["value"] == pytest.approx(4.0 ** (2 / 8))
     low, high = s["hit_at_1"]["ci95"]
     assert low <= 0.75 <= high
     assert summarize(scores, seed=1) == s  # seeded

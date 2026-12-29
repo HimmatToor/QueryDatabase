@@ -7,9 +7,13 @@ Definitions (SPEC section 10), for a budget of k picks:
 - regret: share of the best measured time saving that the first pick loses, on
   improvable queries. Saving is 1 - 1/speedup, floored at 0, so regret is in [0, 1]
   and recommending nothing has regret 1.
+- speedup shortfall: geometric mean of best measured speedup / first pick's speedup,
+  on improvable queries (1 = always the best). Regret compresses large speedups (10x
+  and 20x save 90% and 95%); the shortfall shows that the 10x pick is 2x slower.
 - false-positive rate: share of unimprovable queries that got any recommendation.
 """
 
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -44,6 +48,13 @@ class Outcome:
             return 0.0
         return max(0.0, 1.0 - 1.0 / self.speedup)
 
+    @property
+    def effective_speedup(self) -> float:
+        """Speedup floored at 1, matching the floored saving."""
+        if self.status != "ok" or self.speedup is None:
+            return 1.0
+        return max(1.0, self.speedup)
+
 
 def outcome(measurement: Mapping[str, Any]) -> Outcome:
     ok = measurement["status"] == "ok"
@@ -70,6 +81,7 @@ class QueryScore:
     hit1: bool
     hit3: bool
     regret: float  # only meaningful when improvable
+    log_shortfall: float  # log(best speedup / first pick's), only when improvable
     recommended: bool
     unknown: int  # picks within the budget nobody measured
 
@@ -83,16 +95,21 @@ def score(
 ) -> QueryScore:
     picks = list(picks)[:budget]
     found = [measured.get(p.key) for p in picks]
-    best = max((o.saving for o in measured.values() if o.helpful), default=0.0)
-    improvable = any(o.helpful for o in measured.values())
-    first = found[0].saving if found and found[0] is not None else 0.0
+    helpful = [o for o in measured.values() if o.helpful]
+    improvable = bool(helpful)
+    best = max((o.saving for o in helpful), default=0.0)
+    best_speedup = max((o.effective_speedup for o in helpful), default=1.0)
+    first = found[0] if found else None
     return QueryScore(
         query_id=query_id,
         schema=schema,
         improvable=improvable,
         hit1=bool(found) and found[0] is not None and found[0].helpful,
         hit3=any(o is not None and o.helpful for o in found),
-        regret=max(0.0, (best - first) / best) if improvable else 0.0,
+        regret=max(0.0, (best - (first.saving if first else 0.0)) / best) if improvable else 0.0,
+        log_shortfall=math.log(best_speedup / (first.effective_speedup if first else 1.0))
+        if improvable
+        else 0.0,
         recommended=bool(picks),
         unknown=sum(o is None for o in found),
     )
@@ -104,6 +121,7 @@ def _columns(scores: Sequence[QueryScore]) -> dict[str, np.ndarray]:
         "hit1": np.array([s.hit1 for s in scores], dtype=float),
         "hit3": np.array([s.hit3 for s in scores], dtype=float),
         "regret": np.array([s.regret for s in scores], dtype=float),
+        "log_shortfall": np.array([s.log_shortfall for s in scores], dtype=float),
         "recommended": np.array([s.recommended for s in scores], dtype=float),
     }
 
@@ -117,6 +135,7 @@ def _rates(c: dict[str, np.ndarray], idx: np.ndarray) -> dict[str, np.ndarray]:
             "hit_at_1": (c["hit1"][idx] * imp).sum(-1) / imp.sum(-1),
             "hit_at_3": (c["hit3"][idx] * imp).sum(-1) / imp.sum(-1),
             "regret": (c["regret"][idx] * imp).sum(-1) / imp.sum(-1),
+            "speedup_shortfall": np.exp((c["log_shortfall"][idx] * imp).sum(-1) / imp.sum(-1)),
             "false_positive_rate": (c["recommended"][idx] * unimp).sum(-1) / unimp.sum(-1),
         }
 
