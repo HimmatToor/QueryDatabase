@@ -10,10 +10,16 @@ from querydatabase.datagen.label import (
     TOP_BY_HYPOPG,
     append_record,
     best_label,
+    query_seed,
     random_variations,
     read_records,
     select_for_measurement,
 )
+
+
+def test_query_seed_keeps_numeric_ids_and_hashes_job_ids() -> None:
+    assert query_seed(2026, "syn_clinic-0042") == 2068  # unchanged for existing labels
+    assert query_seed(2026, "job-1a") == query_seed(2026, "job-1a") != query_seed(2026, "job-1b")
 
 
 def test_half_written_last_line_is_dropped_and_truncated(tmp_path: Path) -> None:

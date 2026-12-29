@@ -11,6 +11,7 @@ import json
 import os
 import random
 import time
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -155,9 +156,15 @@ class _Context:
     seed: int
 
 
+def query_seed(base: int, query_id: str) -> int:
+    """Per-query seed: the numeric suffix of generated ids, a stable hash for JOB's "1a"."""
+    suffix = query_id.rsplit("-", 1)[1]
+    return base + (int(suffix) if suffix.isdigit() else zlib.crc32(suffix.encode()))
+
+
 def label_query(ctx: _Context, query: GeneratedQuery, allow_fast: bool) -> dict[str, Any]:
     started = time.monotonic()
-    seed = ctx.seed + int(query.query_id.rsplit("-", 1)[1])
+    seed = query_seed(ctx.seed, query.query_id)
     rng = random.Random(seed)
     record: dict[str, Any] = {
         "query_id": query.query_id,
