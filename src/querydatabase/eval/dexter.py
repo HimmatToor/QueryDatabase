@@ -79,11 +79,16 @@ def _path() -> dict[str, str]:
 
 
 def run(runner_dsn: str, records: Sequence[dict[str, Any]], out: Path) -> Iterator[dict[str, Any]]:
-    """Suggestions for every record not yet in `out`. Yields each new result."""
-    done = {r["query_id"] for r in read_records(out)}
+    """Suggestions for every record without an ok result in `out`. Yields each new result.
+
+    The last line per query wins, so rerunning retries earlier failures.
+    """
+    done = {r["query_id"] for r in read_records(out) if r["status"] == "ok"}
     for record in records:
         if record["query_id"] in done:
             continue
         result = suggest(runner_dsn, record["schema"], record["query_id"], record["sql"])
+        if result["status"] != "ok":  # one retry: connection timeouts are transient
+            result = suggest(runner_dsn, record["schema"], record["query_id"], record["sql"])
         append_record(out, result)
         yield result

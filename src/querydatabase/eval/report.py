@@ -6,14 +6,14 @@ outcomes; HypoPG estimates appear only as inputs.
 """
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from querydatabase.contracts import IndexCandidate
 from querydatabase.datagen.label import read_records
-from querydatabase.eval import baselines, data, features, ranker
+from querydatabase.eval import baselines, data, dexter, features, ranker
 from querydatabase.eval.metrics import (
     BUDGET,
     QueryScore,
@@ -47,9 +47,18 @@ def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
     return found
 
 
+def dexter_status(path: Path) -> dict[str, Any]:
+    latest = {r["query_id"]: r for r in read_records(path)}
+    return {
+        "image": dexter.IMAGE,
+        "status": dict(Counter(r["status"] for r in latest.values())),
+        "queries_with_suggestions": sum(bool(r["indexes"]) for r in latest.values()),
+    }
+
+
 def dexter_method(path: Path) -> baselines.Method | None:
     """Dexter's cached suggestions, or None if `eval --dexter` has not run."""
-    suggestions = {r["query_id"]: r for r in read_records(path)}
+    suggestions = {r["query_id"]: r for r in read_records(path)}  # last line per query wins
     if not suggestions:
         return None
 
@@ -114,9 +123,9 @@ def build(
         "ranker": ranker.method(model, best["threshold"], tables),
         "ranker_measured_pool": ranker.method(model, best["threshold"], tables, True),
     }
-    dexter = dexter_method(dexter_path(split, eval_dir))
-    if dexter is not None:
-        methods["dexter"] = dexter
+    dexter_pick = dexter_method(dexter_path(split, eval_dir))
+    if dexter_pick is not None:
+        methods["dexter"] = dexter_pick
 
     picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
     _write_picks(picks_path(split, eval_dir), records, picks)
@@ -134,7 +143,7 @@ def build(
         "queries": len(records),
         "extra_measurements": sum(len(v) for v in extra.values()),
         "methods": {name: _summaries(s, seed) for name, s in scores.items()},
-        "dexter": "included" if dexter else "not run (eval --dexter)",
+        "dexter": dexter_status(dexter_path(split, eval_dir)) if dexter_pick else "not run",
         "comparisons": comparisons,
         "tuning": {
             "objective": "0.5 * hit@1 + 0.5 * (1 - false-positive rate), on train",
