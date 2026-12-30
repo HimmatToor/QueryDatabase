@@ -34,6 +34,10 @@ class Generator:
             model_path=str(model_path),
             n_ctx=CONTEXT,
             n_gpu_layers=0,  # CPU only (SPEC section 2)
+            # Without this, llama.cpp sends large prompt batches to the Metal backend even
+            # with no GPU layers; on this Intel Iris GPU those results were wrong.
+            op_offload=False,
+            offload_kqv=False,
             n_threads=threads,
             seed=seed,
             verbose=False,
