@@ -1,10 +1,18 @@
 """Measure picks that labelling never measured (`eval --measure-missing`).
 
 Same protocol and sandbox as labelling, one query at a time under the benchmark lock.
-A schema whose environment_id differs from its labels is refused, since timings from a
+A schema whose environment differs from its labels is refused, since timings from a
 different environment are not comparable. Appends one line per measurement (resumable).
+
+environment_id includes pg_class.reltuples, and the ANALYZE in every candidate pass
+updates it in place (a rollback does not undo it), so for tables too large for ANALYZE
+to count exactly the id drifts while the data stays the same. The check therefore
+rebuilds the id with the row estimates saved when the schema was labelled
+(<schema>.tables.json) and requires an exact match: same Postgres, settings, host and
+relation sizes in pages.
 """
 
+import copy
 import json
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
@@ -20,6 +28,29 @@ from querydatabase.eval.metrics import key
 
 class EnvironmentChanged(RuntimeError):
     pass
+
+
+def with_row_estimates(details: dict[str, Any], rows: Mapping[str, float]) -> dict[str, Any]:
+    """Environment details with each relation's reltuples replaced from `rows`."""
+    out = copy.deepcopy(details)
+    for relation in out["dataset"]["relations"]:
+        if relation[0] in rows:
+            relation[1] = int(rows[relation[0]])
+    return out
+
+
+def labelling_rows(
+    conn: psycopg.Connection, schema: str, tables: Mapping[str, Any]
+) -> dict[str, float]:
+    """Row estimates at labelling time, for each table and (via its table) each index."""
+    indexes = conn.execute(
+        "SELECT i.relname, t.relname FROM pg_index x "
+        "JOIN pg_class i ON i.oid = x.indexrelid JOIN pg_class t ON t.oid = x.indrelid "
+        "JOIN pg_namespace n ON n.oid = t.relnamespace WHERE n.nspname = %s",
+        (schema,),
+    ).fetchall()
+    rows = {name: float(stats["rows"]) for name, stats in tables.items()}
+    return rows | {index: rows[table] for index, table in indexes if table in rows}
 
 
 def missing(
@@ -51,6 +82,7 @@ def measure_missing(
     todo: Mapping[str, list[IndexCandidate]],
     out: Path,
     noise: tuple[float, float] | None,
+    labels_dir: Path,
 ) -> Iterator[tuple[str, list[dict[str, Any]]]]:
     """Measure each query's missing picks with shared baselines; yields (query_id, rows)."""
     by_schema: dict[str, list[dict[str, Any]]] = {}
@@ -60,13 +92,18 @@ def measure_missing(
     with psycopg.connect(ddl_dsn, autocommit=True) as conn, sandbox.benchmark_lock(conn):
         for schema, rows in sorted(by_schema.items()):
             conn.execute("SELECT set_config('search_path', %s, false)", (schema,))
-            env_id = sandbox.environment_id(sandbox.environment(conn, schema))
+            details = sandbox.environment(conn, schema)
+            tables = json.loads((labels_dir / f"{schema}.tables.json").read_text())
+            then = sandbox.environment_id(
+                with_row_estimates(details, labelling_rows(conn, schema, tables))
+            )
             labelled = {r["environment_id"] for r in rows}
-            if labelled != {env_id}:
+            if labelled != {then}:
                 raise EnvironmentChanged(
-                    f"{schema}: labels were measured in {sorted(labelled)}, sandbox is now "
-                    f"{env_id}; extra timings would not be comparable"
+                    f"{schema}: labels were measured in {sorted(labelled)}, the sandbox now "
+                    f"matches {then}; extra timings would not be comparable"
                 )
+            env_id = sandbox.environment_id(details)
             for r in rows:
                 measurements = runner.measure(
                     conn, r["query_id"], r["sql"], todo[r["query_id"]], env_id, r["seed"], noise

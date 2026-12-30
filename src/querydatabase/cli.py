@@ -623,7 +623,12 @@ def evaluate(
         noise_model, _ = _noise(noise_path)
         started, count = time.monotonic(), 0
         for query_id, lines in extra.measure_missing(
-            settings.sandbox_ddl_dsn, records, todo_picks, report.extra_path(split), noise_model
+            settings.sandbox_ddl_dsn,
+            records,
+            todo_picks,
+            report.extra_path(split),
+            noise_model,
+            data.LABELS_DIR,
         ):
             count += len(lines)
             eta = (time.monotonic() - started) / count * (total - count) / 60
@@ -644,7 +649,7 @@ def evaluate(
 def _done_ids(path: Path) -> set[str]:
     from querydatabase.datagen import label as labeller
 
-    return {r["query_id"] for r in labeller.read_records(path)}
+    return {r["query_id"] for r in labeller.read_records(path) if r["status"] == "ok"}
 
 
 if __name__ == "__main__":

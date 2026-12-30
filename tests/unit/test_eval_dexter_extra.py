@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -48,3 +49,11 @@ def test_test_split_is_sealed(tmp_path: Path) -> None:
     assert data.schemas("validation", manifest) == ["y"]
     with pytest.raises(ValueError):
         data.load("test", tmp_path, manifest)
+
+
+def test_row_estimates_are_swapped_without_touching_the_rest() -> None:
+    relations: list[list[object]] = [["t", 101, 9], ["t_pkey", 99, 3]]
+    details: dict[str, Any] = {"host": {"cpus": 8}, "dataset": {"relations": relations}}
+    rebuilt = extra.with_row_estimates(details, {"t": 100.0, "t_pkey": 100.0})
+    assert rebuilt["dataset"]["relations"] == [["t", 100, 9], ["t_pkey", 100, 3]]
+    assert relations[0][1] == 101  # input untouched

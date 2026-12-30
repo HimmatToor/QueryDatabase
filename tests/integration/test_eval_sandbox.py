@@ -49,9 +49,12 @@ def test_missing_picks_are_measured_and_appended(settings: Settings, tmp_path: P
         schema_name="fixtures", table="orders", columns=("customer_id",), source="rule"
     )
     out = tmp_path / "extra.jsonl"
+    labels = tmp_path / "labels"
+    labels.mkdir()
+    (labels / "fixtures.tables.json").write_text("{}")  # no estimates: compare as they are
     done = list(
         extra.measure_missing(
-            settings.sandbox_ddl_dsn, [record(env_id)], {"f-1": [pick]}, out, None
+            settings.sandbox_ddl_dsn, [record(env_id)], {"f-1": [pick]}, out, None, labels
         )
     )
     assert [q for q, _ in done] == ["f-1"]
@@ -61,6 +64,6 @@ def test_missing_picks_are_measured_and_appended(settings: Settings, tmp_path: P
     with pytest.raises(extra.EnvironmentChanged):
         list(
             extra.measure_missing(
-                settings.sandbox_ddl_dsn, [record("other")], {"f-1": [pick]}, out, None
+                settings.sandbox_ddl_dsn, [record("other")], {"f-1": [pick]}, out, None, labels
             )
         )
