@@ -131,12 +131,15 @@ def _rates(c: dict[str, np.ndarray], idx: np.ndarray) -> dict[str, np.ndarray]:
     imp = c["improvable"][idx]
     unimp = 1.0 - imp
     with np.errstate(invalid="ignore", divide="ignore"):
+        hit1 = (c["hit1"][idx] * imp).sum(-1) / imp.sum(-1)
+        fp = (c["recommended"][idx] * unimp).sum(-1) / unimp.sum(-1)
         return {
-            "hit_at_1": (c["hit1"][idx] * imp).sum(-1) / imp.sum(-1),
+            "hit_at_1": hit1,
             "hit_at_3": (c["hit3"][idx] * imp).sum(-1) / imp.sum(-1),
             "regret": (c["regret"][idx] * imp).sum(-1) / imp.sum(-1),
             "speedup_shortfall": np.exp((c["log_shortfall"][idx] * imp).sum(-1) / imp.sum(-1)),
-            "false_positive_rate": (c["recommended"][idx] * unimp).sum(-1) / unimp.sum(-1),
+            "false_positive_rate": fp,
+            "balanced_score": 0.5 * hit1 + 0.5 * (1.0 - fp),  # the tuning objective
         }
 
 

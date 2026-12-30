@@ -89,6 +89,7 @@ def test_summary_rates_and_intervals() -> None:
     assert s["queries"] == 12 and s["improvable"] == 8
     assert s["hit_at_1"]["value"] == 0.75 and s["regret"]["value"] == 0.25
     assert s["false_positive_rate"]["value"] == 0.25
+    assert s["balanced_score"]["value"] == pytest.approx(0.5 * 0.75 + 0.5 * 0.75)
     assert s["speedup_shortfall"]["value"] == pytest.approx(4.0 ** (2 / 8))
     low, high = s["hit_at_1"]["ci95"]
     assert low <= 0.75 <= high
