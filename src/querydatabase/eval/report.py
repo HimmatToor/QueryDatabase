@@ -40,6 +40,10 @@ def dexter_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
     return eval_dir / f"{split}_dexter.jsonl"
 
 
+def generator_path(split: str, name: str, eval_dir: Path = EVAL_DIR) -> Path:
+    return eval_dir / f"{split}_generator_{name}.jsonl"
+
+
 def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
     found: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for m in read_records(path):
@@ -71,6 +75,37 @@ def dexter_method(path: Path) -> baselines.Method | None:
         return [IndexCandidate.model_validate(c) for c in found["indexes"]][:BUDGET]
 
     return pick
+
+
+def generator_methods(
+    split: str, eval_dir: Path
+) -> tuple[dict[str, baselines.Method], dict[str, Any]]:
+    """A method per prediction file, plus valid-output rate, latency and memory per model."""
+    methods: dict[str, baselines.Method] = {}
+    stats: dict[str, Any] = {}
+    for path in sorted(eval_dir.glob(f"{split}_generator_*.jsonl")):
+        name = path.stem.removeprefix(f"{split}_generator_")
+        lines = {r["query_id"]: r for r in read_records(path)}
+
+        def pick(record: dict[str, Any], lines: dict[str, Any] = lines) -> list[IndexCandidate]:
+            line = lines.get(record["query_id"])
+            if line is None or baselines.too_fast(record):
+                return []
+            return [IndexCandidate.model_validate(c) for c in line["candidates"]][:BUDGET]
+
+        methods[f"generator_{name}"] = pick
+        seconds = sorted(r["seconds"] for r in lines.values())
+        stats[name] = {
+            "predictions": len(lines),
+            "valid_output_rate": sum(r["valid"] for r in lines.values()) / len(lines),
+            "latency_s": {
+                "p50": seconds[len(seconds) // 2],
+                "p95": seconds[min(len(seconds) - 1, int(0.95 * len(seconds)))],
+            },
+            "peak_rss_mb": max(r["peak_rss_mb"] for r in lines.values()),
+            "finish_reasons": dict(Counter(r["finish_reason"] for r in lines.values())),
+        }
+    return methods, stats
 
 
 def _scores(
@@ -127,6 +162,9 @@ def build(
     if dexter_pick is not None:
         methods["dexter"] = dexter_pick
 
+    generators, generator_stats = generator_methods(split, eval_dir)
+    methods |= generators
+
     picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
     _write_picks(picks_path(split, eval_dir), records, picks)
     extra = extra_by_query(extra_path(split, eval_dir))
@@ -143,6 +181,7 @@ def build(
         "queries": len(records),
         "extra_measurements": sum(len(v) for v in extra.values()),
         "methods": {name: _summaries(s, seed) for name, s in scores.items()},
+        "generators": generator_stats,
         "dexter": dexter_status(dexter_path(split, eval_dir)) if dexter_pick else "not run",
         "comparisons": comparisons,
         "tuning": {

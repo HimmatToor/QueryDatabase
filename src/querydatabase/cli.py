@@ -613,6 +613,37 @@ def generator_export(
     typer.echo(json.dumps(summary, indent=2))
 
 
+@generator_app.command("predict")
+def generator_predict(
+    model: Annotated[Path, typer.Option(help="GGUF model file.")],
+    name: Annotated[str, typer.Option(help="Short name, e.g. base_q4 or finetuned_q4.")],
+    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = (
+        "validation"
+    ),
+    limit: Annotated[int | None, typer.Option(help="Stop after this many queries.")] = None,
+    threads: Annotated[int | None, typer.Option(help="CPU threads (default: all).")] = None,
+    seed: SeedOption = 2026,
+) -> None:
+    """Run the generator on CPU over a split (resumable); writes data/eval/<split>_<name>.jsonl."""
+    from querydatabase.eval import data, report
+    from querydatabase.generator import infer
+
+    try:
+        records = data.load(split)[:limit]
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    tables = {
+        s: json.loads((DATA_DIR / "labels" / f"{s}.tables.json").read_text())
+        for s in {r["schema"] for r in records}
+    }
+    out = report.generator_path(split, name)
+    generator = infer.Generator(model, seed, threads)
+    for i, line in enumerate(infer.predict(generator, records, tables, out), 1):
+        picks = ", ".join(f"{c['table']}({','.join(c['columns'])})" for c in line["candidates"])
+        mark = "ok " if line["valid"] else "BAD"
+        typer.echo(f"[{i}] {line['query_id']} {mark} {line['seconds']:5.1f}s  {picks or '-'}")
+
+
 @app.command(name="eval")
 def evaluate(
     split: Annotated[str, typer.Option(help="validation (the test split opens in phase 6).")] = (
