@@ -19,6 +19,8 @@ load_app = typer.Typer(no_args_is_help=True, help="Load benchmark datasets into 
 app.add_typer(load_app, name="load")
 datagen_app = typer.Typer(no_args_is_help=True, help="Generate dataset workloads.")
 app.add_typer(datagen_app, name="datagen")
+generator_app = typer.Typer(no_args_is_help=True, help="LLM candidate generator.")
+app.add_typer(generator_app, name="generator")
 
 DATA_DIR = Path("data")
 RAW_DIR = DATA_DIR / "raw"  # third-party downloads; ignored by git
@@ -577,6 +579,38 @@ def _print_analysis(result: Analysis) -> None:
             }
             used = "  ".join(f"{k}={','.join(v)}" for k, v in roles.items() if v)
             typer.echo(f"  {table.schema_name}.{table.table:<12} {used}")
+
+
+@generator_app.command("export")
+def generator_export(
+    out_dir: Annotated[Path, typer.Option(help="Where the chat JSONL files go.")] = DATA_DIR
+    / "sft",
+    out: OutOption = Path("results/phase5/sft_data.json"),
+) -> None:
+    """Write train and validation chat examples for fine-tuning (upload out_dir to Kaggle)."""
+    from querydatabase.eval import data
+    from querydatabase.generator import dataset
+
+    summary: dict[str, Any] = {
+        "model_id": dataset.MODEL_ID,
+        "model_revision": dataset.MODEL_REVISION,
+    }
+    for split in ("train", "validation"):
+        records = data.load(split)
+        tables = {
+            s: json.loads((DATA_DIR / "labels" / f"{s}.tables.json").read_text())
+            for s in {r["schema"] for r in records}
+        }
+        examples = [dataset.example(r, tables[r["schema"]]) for r in records]
+        counts = dataset.token_counts(examples, RAW_DIR)
+        dataset.write(examples, out_dir / f"{split}.jsonl")
+        empty = sum(e["messages"][-1]["content"] == '{"indexes": []}' for e in examples)
+        summary[split] = dataset.length_summary(counts) | {
+            "empty_target_share": empty / len(examples)
+        }
+        typer.echo(f"{split}: {len(examples)} examples -> {out_dir / f'{split}.jsonl'}")
+    _write_results(out, summary)
+    typer.echo(json.dumps(summary, indent=2))
 
 
 @app.command(name="eval")

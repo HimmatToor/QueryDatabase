@@ -97,3 +97,22 @@ def test_duplicate_suggestions_collapse() -> None:
     entry = {"table": "t", "columns": ["b"], "include": []}
     parsed = output.parse(json.dumps({"indexes": [entry, entry]}), "s", TABLES)
     assert parsed.valid and len(parsed.candidates) == 1
+
+
+def test_example_ends_with_the_measured_target_in_chatml() -> None:
+    from querydatabase.generator import dataset
+
+    record = {
+        "query_id": "s-0001",
+        "schema": "s",
+        "split": "train",
+        "sql": "SELECT b FROM t WHERE a = 3",
+        "features": FEATURES.model_dump(mode="json"),
+        "plan": [{"Plan": {"Node Type": "Result", "Plan Rows": 1, "Total Cost": 0.0}}],
+        "label": {"index": None},
+    }
+    e = dataset.example(record, TABLES)
+    assert [m["role"] for m in e["messages"]] == ["system", "user", "assistant"]
+    assert e["messages"][-1]["content"] == '{"indexes": []}'
+    text = dataset.chatml(e["messages"])
+    assert text.startswith("<|im_start|>system\n") and text.endswith('{"indexes": []}<|im_end|>\n')
