@@ -1,0 +1,59 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from querydatabase.datagen.label import append_record
+from querydatabase.eval import data, dexter, extra
+
+
+def test_dexter_output_is_parsed_into_validated_candidates() -> None:
+    output = (
+        "Index found: syn_hotel.booking (guest_id, created_on)\n"
+        "Index found: syn_hotel.stay (phase)\n"
+    )
+    found = dexter.parse(output)
+    assert [(c.table, c.columns) for c in found] == [
+        ("booking", ("guest_id", "created_on")),
+        ("stay", ("phase",)),
+    ]
+    assert dexter.parse("No new indexes found\n") == []
+
+
+def test_dexter_command_keeps_the_password_out_of_the_arguments() -> None:
+    args, env = dexter.command(
+        "host=h port=1 dbname=sandbox user=qp_runner password=pw", "s", "SELECT 1"
+    )
+    assert "pw" not in " ".join(args) and env["PGPASSWORD"] == "pw"
+    assert "--create" not in args and args[-2:] == ["-s", "SELECT 1"]
+    assert "PGOPTIONS=-c search_path=s,public" in args
+
+
+def index(column: str) -> dict[str, object]:
+    return {"schema_name": "s", "table": "t", "columns": [column], "include": [], "source": "rule"}
+
+
+def test_missing_skips_picks_measured_in_labelling_or_earlier_extra_runs(tmp_path: Path) -> None:
+    records = [{"query_id": "q1", "measurements": [{"candidate": index("a")}]}]
+    picks = {"q1": {"schema": "s", "picks": [index("a"), index("b"), index("c")]}}
+    path = tmp_path / "extra.jsonl"
+    append_record(path, {"query_id": "q1", "candidate": index("b")})
+    todo = extra.missing(records, picks, path)
+    assert [c.columns for c in todo["q1"]] == [("c",)]
+
+
+def test_test_split_is_sealed(tmp_path: Path) -> None:
+    manifest = tmp_path / "splits.json"
+    manifest.write_text(json.dumps({"splits": {"x": "test", "y": "validation"}}))
+    assert data.schemas("validation", manifest) == ["y"]
+    with pytest.raises(ValueError):
+        data.load("test", tmp_path, manifest)
+
+
+def test_row_estimates_are_swapped_without_touching_the_rest() -> None:
+    relations: list[list[object]] = [["t", 101, 9], ["t_pkey", 99, 3]]
+    details: dict[str, Any] = {"host": {"cpus": 8}, "dataset": {"relations": relations}}
+    rebuilt = extra.with_row_estimates(details, {"t": 100.0, "t_pkey": 100.0})
+    assert rebuilt["dataset"]["relations"] == [["t", 100, 9], ["t_pkey", 100, 3]]
+    assert relations[0][1] == 101  # input untouched

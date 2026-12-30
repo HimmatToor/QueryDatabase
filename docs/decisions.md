@@ -129,3 +129,35 @@ Join Order Benchmark uses its own 113 queries rather than generated ones, becaus
 ## 2026-12-27: Full JOB despite the 5 GB guideline
 
 The IMDB snapshot loads at 7.39 GB with primary keys (`data/job.manifest.json`); `cast_info` alone is 2.9 GB. The 5 GB guideline exists because Postgres gets about 4 GB of RAM, so larger tables do not stay cached and timings get noisier. JOB is kept unchanged anyway: subsetting the data would change what its 113 queries measure and break comparison with published results. It is test-only, queries over the 10 s cap are skipped and counted, and drift checks mark noisy measurements unstable. An A/A check on one JOB query (decoy index, no labels) confirms the pass-noise model still holds at this size.
+
+## 2026-12-30: Phase 4 baselines: Dexter in, frontier model out
+
+The optional frontier-model baseline is not included. At Opus 5.5 batch prices it was projected at about $14-32 for validation and test, and it would send schemas and queries to an external service; the spec lists it as optional. Dexter, the existing open-source advisor, runs from its official Docker image as a one-off container in suggest-only mode against the sandbox, so it adds no permanent service and never builds a real index.
+
+Picks that no labelling run measured (common for Rules only and Dexter, which are not limited to the measured pool) are measured on the validation split with the labelling protocol (`eval --measure-missing`), so every method is scored on measured times. Until they are measured they count as unknown, never as hits.
+
+## 2026-12-30: Evaluation metrics and the shared 5 ms rule
+
+Every method gets a budget of 3 picks per query. Hit@k counts improvable queries (a measured helpful index exists) with a helpful pick in the first k. Regret is the share of the best measured time saving (1 - 1/speedup) that the first pick loses, floored so it lies in [0, 1]. Because saving compresses large speedups (10x and 20x save 90% and 95%), the report also gives the speedup shortfall: the geometric mean of best speedup over the first pick's speedup. The false-positive rate is the share of unimprovable queries that got any pick. Intervals are percentile bootstraps over queries (2,000 resamples, seeded); ranker and HypoPG are compared with a paired bootstrap on the same queries.
+
+All methods except "no new index" skip queries that ran under 5 ms: by definition no index can save the 5 ms that "helpful" needs, so this is a rule of the advisor rather than something any method should get credit for learning.
+
+## 2026-12-30: Ranker tuning without touching validation
+
+The ranker (LightGBM LambdaMART, native API, deterministic, one thread) is trained on measured candidates only, grouped by query, with relevance 0 (not helpful), 1 (below 2x), 2 (2x to 10x), 3 (10x or more). Unstable measurements are left out. Features are the SPEC section 8 list computed from the record and table statistics, with no schema or table identifiers; index size is an estimate from row count and column types.
+
+Hyperparameters and the "recommend nothing" threshold on the top score are chosen by 5-fold cross-validation on train that keeps each schema in one fold, maximising 0.5 * hit@1 + 0.5 * (1 - false-positive rate). The objective weighs finding a helpful index and staying quiet equally, which matches the two ways the advisor can be wrong. HypoPG's cost-ratio cut-off is tuned on train with the same objective, so the comparison is not a tuned model against an untuned rule; the fixed 0.9 cut-off is reported too. Validation is only scored, once tuning is done.
+
+Within cross-validation the ranker ranks only measured candidates, since other picks cannot be scored. On validation it ranks every candidate, as it would in use, and its unmeasured picks are measured by `eval --measure-missing`. A "measured pool" variant is reported alongside, as the like-for-like comparison with HypoPG, whose top picks were always measured because HypoPG chose most of the measured pool.
+
+## 2026-12-30: Environment check for extra measurements ignores ANALYZE's row estimate
+
+`eval --measure-missing` refuses to time anything if the sandbox differs from when a schema was labelled. Its first run stopped on syn_hotel: the stored `environment_id` no longer matched. The cause is `pg_class.reltuples`, part of the fingerprint. Every candidate pass runs ANALYZE inside a transaction that is rolled back, but ANALYZE updates `reltuples` in place, so the rollback does not undo it; for tables larger than ANALYZE's 30,000-row sample (syn_hotel's 4.8M-row `booking`) the estimate wanders while the data does not change. Rebuilding the fingerprint with the row estimates saved at labelling time (`data/labels/<schema>.tables.json`) reproduced syn_hotel's stored id exactly, which shows Postgres, HypoPG, settings, host and every relation's size in pages are unchanged.
+
+The check now does exactly that rebuild and still requires an exact match, rather than being loosened or skipped. The fingerprint definition is unchanged so stored labels keep their ids. The drift is in an estimate of a few rows in millions, too small to change plans in practice; a future fingerprint should use relation pages, not `reltuples`.
+
+## 2026-12-30: Phase 4 result: the ranker is kept, as a better "when to recommend" decision
+
+From `results/phase4/validation_report.json` (407 validation queries on 3 unseen schemas, 250 improvable; every pick measured, 282 of them by `eval --measure-missing`). On the tuning objective fixed before validation was scored (0.5 * hit@1 + 0.5 * (1 - false-positive rate)), the ranker scores 0.865 against 0.786 for HypoPG cost with its tuned cut-off and 0.775 with the default 0.9 cut-off; paired bootstrap differences are +0.079 [0.046, 0.114] and +0.090 [0.054, 0.128]. Against the tuned cut-off, hit@1 is the same (+0.012, interval spans 0) with half the false positives (0.146 against 0.293). Against the default cut-off it is a trade: hit@1 is 0.056 lower (interval excludes 0) and the false-positive rate 0.236 lower.
+
+So the ranker beats HypoPG cost on the stated objective and is used in the pipeline, but its gain is mainly in deciding when to recommend nothing, not in ordering candidates: its largest feature by gain is the HypoPG cost ratio relative to the query's best estimate, and every pick it made on validation was one labelling had measured. This is reported as it is rather than as a better ranking. Dexter scores 0.720 (hit@1 0.656, false-positive rate 0.217).

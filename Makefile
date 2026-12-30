@@ -2,7 +2,7 @@
 -include .env
 export
 
-.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch pilot dataset
+.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch pilot dataset eval eval-full
 
 setup:  ## Install Python and dependencies
 	uv sync
@@ -60,3 +60,9 @@ TEST_SCHEMAS = syn_agriculture syn_logistics syn_recruiting
 dataset:  ## Label the full dataset (~25 h over several nights; resumable, rerun to continue)
 	caffeinate -i sh -c 'for s in $(VALIDATION_SCHEMAS) $(TRAIN_SCHEMAS) $(TEST_SCHEMAS); do uv run querydatabase label --schema $$s --limit 165 || exit 1; done; uv run querydatabase label --schema tpch_sf1 --limit 300 && uv run querydatabase label --schema job && uv run querydatabase label --schema stackexchange --limit 150'
 	uv run querydatabase datagen report $(VALIDATION_SCHEMAS) $(TRAIN_SCHEMAS) tpch_sf1 --out results/phase3/dataset_report.json
+
+eval:  ## Validation report from cached labels, Dexter output and extra measurements (minutes)
+	uv run querydatabase eval --split validation
+
+eval-full:  ## Also run Dexter and measure unmeasured picks (1-3 h; machine idle, plugged in)
+	caffeinate -i uv run querydatabase eval --split validation --dexter --measure-missing
