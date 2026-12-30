@@ -10,7 +10,7 @@ Everything here runs on Kaggle (GPU T4 x2, fp16); nothing trains locally. The no
 2. kaggle.com → Datasets → New Dataset → upload both files, title `querydatabase-sft`,
    visibility **Private** → Create.
 
-## 2. fp16 smoke test (about 10 minutes)
+## 2. fp16 smoke test (about 10 minutes; passed 2026-12-30, 20 steps, loss 0.147, no overflow)
 
 1. kaggle.com → Code → New Notebook → File → Import Notebook → `kaggle/sft_qwen.ipynb`.
 2. Right panel: Accelerator **GPU T4 x2**, Internet **on**, Add Input → your
@@ -28,7 +28,7 @@ Everything here runs on Kaggle (GPU T4 x2, fp16); nothing trains locally. The no
 3. Edit the notebook: set `STOP_AT_STEP = None`, Add Input → Notebook Output → the version
    you just ran. Save Version → Save & Run All again. The training cell should print
    `resuming from .../checkpoint-100` and continue from step 100, not 0.
-4. This second run trains to the end (about 560 steps) and then exports. Expect 1-2 hours.
+4. This second run trains to the end (about 560 steps) and then exports. The smoke test ran at about 1 example per second on one T4, so expect about 3 hours of training plus 15 minutes of export.
 
 ## 4. Download
 
