@@ -116,3 +116,14 @@ def test_example_ends_with_the_measured_target_in_chatml() -> None:
     assert e["messages"][-1]["content"] == '{"indexes": []}'
     text = dataset.chatml(e["messages"])
     assert text.startswith("<|im_start|>system\n") and text.endswith('{"indexes": []}<|im_end|>\n')
+
+
+def test_only_candidates_labelling_never_estimated_are_new() -> None:
+    from querydatabase.generator.estimates import new_candidates
+
+    known = {"schema_name": "s", "table": "t", "columns": ["a"], "include": [], "source": "rule"}
+    record = {"candidates": [{"candidate": known}]}
+    prediction = {
+        "candidates": [known | {"source": "llm"}, known | {"columns": ["b"], "source": "llm"}]
+    }
+    assert [c.columns for c in new_candidates(record, prediction)] == [("b",)]

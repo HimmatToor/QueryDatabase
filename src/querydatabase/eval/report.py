@@ -44,6 +44,32 @@ def generator_path(split: str, name: str, eval_dir: Path = EVAL_DIR) -> Path:
     return eval_dir / f"{split}_generator_{name}.jsonl"
 
 
+def estimates_path(split: str, name: str, eval_dir: Path = EVAL_DIR) -> Path:
+    return eval_dir / f"{split}_generator_{name}_estimates.jsonl"
+
+
+def pipeline_methods(
+    split: str, eval_dir: Path, model: Any, threshold: float, tables: ranker.Tables
+) -> dict[str, baselines.Method]:
+    """Rules plus generator candidates, ordered by the ranker (one method per generator)."""
+    methods: dict[str, baselines.Method] = {}
+    for path in sorted(eval_dir.glob(f"{split}_generator_*_estimates.jsonl")):
+        name = path.stem.removeprefix(f"{split}_generator_").removesuffix("_estimates")
+        extra = {r["query_id"]: r["entries"] for r in read_records(path)}
+        rank = ranker.method(model, threshold, tables)
+
+        def pick(
+            record: dict[str, Any],
+            extra: dict[str, Any] = extra,
+            rank: baselines.Method = rank,
+        ) -> list[IndexCandidate]:
+            entries = extra.get(record["query_id"], [])
+            return rank(record | {"candidates": [*record["candidates"], *entries]})
+
+        methods[f"pipeline_{name}"] = pick
+    return methods
+
+
 def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
     found: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for m in read_records(path):
@@ -84,6 +110,8 @@ def generator_methods(
     methods: dict[str, baselines.Method] = {}
     stats: dict[str, Any] = {}
     for path in sorted(eval_dir.glob(f"{split}_generator_*.jsonl")):
+        if path.stem.endswith("_estimates"):
+            continue
         name = path.stem.removeprefix(f"{split}_generator_")
         lines = {r["query_id"]: r for r in read_records(path)}
 
@@ -164,6 +192,7 @@ def build(
 
     generators, generator_stats = generator_methods(split, eval_dir)
     methods |= generators
+    methods |= pipeline_methods(split, eval_dir, model, best["threshold"], tables)
 
     picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
     _write_picks(picks_path(split, eval_dir), records, picks)

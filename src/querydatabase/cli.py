@@ -644,6 +644,31 @@ def generator_predict(
         typer.echo(f"[{i}] {line['query_id']} {mark} {line['seconds']:5.1f}s  {picks or '-'}")
 
 
+@generator_app.command("estimate")
+def generator_estimate(
+    name: Annotated[str, typer.Option(help="Generator name used with `generator predict`.")],
+    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = (
+        "validation"
+    ),
+) -> None:
+    """HypoPG estimates (EXPLAIN only) for the generator's new candidates, for the ranker."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.eval import data, report
+    from querydatabase.generator import estimates
+
+    try:
+        records = data.load(split)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    predictions = {
+        r["query_id"]: r for r in labeller.read_records(report.generator_path(split, name))
+    }
+    out = report.estimates_path(split, name)
+    runner_dsn = Settings.from_env().sandbox_runner_dsn
+    for i, line in enumerate(estimates.estimate_new(runner_dsn, records, predictions, out), 1):
+        typer.echo(f"[{i}] {line['query_id']} {len(line['entries'])} new candidates")
+
+
 @app.command(name="eval")
 def evaluate(
     split: Annotated[str, typer.Option(help="validation (the test split opens in phase 6).")] = (
