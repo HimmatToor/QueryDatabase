@@ -26,6 +26,16 @@ from querydatabase.eval.metrics import (
 
 EVAL_DIR = Path("data/eval")
 MODEL_PATH = Path("models/ranker.txt")
+# Phase 5 questions: does fine-tuning help, what does quantization cost, does the
+# generator add to the ranker. A pair is reported only when both methods exist.
+PAIRS = (
+    ("ranker", "hypopg_cost_tuned"),
+    ("ranker", "hypopg_cost"),
+    ("generator_finetuned_q4", "generator_base_q4"),
+    ("generator_finetuned_f16", "generator_finetuned_q4"),
+    ("pipeline_finetuned_q4", "pipeline_base_q4"),
+    ("pipeline_finetuned_q4", "ranker"),
+)
 
 
 def extra_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
@@ -152,6 +162,14 @@ def _scores(
     ]
 
 
+def comparisons(scores: Mapping[str, Sequence[QueryScore]], seed: int) -> dict[str, Any]:
+    return {
+        f"{a}_minus_{b}": paired_difference(scores[a], scores[b], seed)
+        for a, b in PAIRS
+        if a in scores and b in scores
+    }
+
+
 def _summaries(scores: Sequence[QueryScore], seed: int) -> dict[str, Any]:
     by_schema: dict[str, list[QueryScore]] = defaultdict(list)
     for s in scores:
@@ -199,10 +217,6 @@ def build(
     extra = extra_by_query(extra_path(split, eval_dir))
     scores = {name: _scores(records, p, extra) for name, p in picks.items()}
 
-    comparisons = {
-        f"ranker_minus_{other}": paired_difference(scores["ranker"], scores[other], seed)
-        for other in ("hypopg_cost_tuned", "hypopg_cost")
-    }
     return {
         "split": split,
         "seed": seed,
@@ -212,7 +226,7 @@ def build(
         "methods": {name: _summaries(s, seed) for name, s in scores.items()},
         "generators": generator_stats,
         "dexter": dexter_status(dexter_path(split, eval_dir)) if dexter_pick else "not run",
-        "comparisons": comparisons,
+        "comparisons": comparisons(scores, seed),
         "tuning": {
             "objective": "0.5 * hit@1 + 0.5 * (1 - false-positive rate), on train",
             "hypopg": hypopg_tuning,

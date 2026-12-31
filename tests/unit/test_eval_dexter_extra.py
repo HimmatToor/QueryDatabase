@@ -78,3 +78,20 @@ def test_generator_predictions_become_a_method_with_serving_stats(tmp_path: Path
     assert methods["generator_base_q4"]({"query_id": "q1", "probe_ms": 1.0}) == []
     assert stats["base_q4"]["valid_output_rate"] == 1.0
     assert stats["base_q4"]["latency_s"]["p95"] == 2.0
+
+
+def test_comparisons_cover_only_methods_that_ran() -> None:
+    from querydatabase.contracts import IndexCandidate
+    from querydatabase.eval import metrics, report
+
+    hit = metrics.Outcome("ok", 3.0, True)
+    scores = {
+        name: [metrics.score("q1", "s", picks, {metrics.key(index("a")): hit})]
+        for name, picks in [
+            ("ranker", [IndexCandidate.model_validate(index("a"))]),
+            ("pipeline_finetuned_q4", []),
+        ]
+    }
+    found = report.comparisons(scores, seed=1)
+    assert list(found) == ["pipeline_finetuned_q4_minus_ranker"]
+    assert found["pipeline_finetuned_q4_minus_ranker"]["hit_at_1"]["value"] == -1.0
