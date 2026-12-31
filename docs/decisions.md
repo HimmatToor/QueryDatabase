@@ -221,3 +221,14 @@ The random variations exist to keep labels from inheriting HypoPG's blind spots,
 Write passes change the sandbox in two ways that are not rolled back. A rolled-back INSERT still extends the table file and leaves dead rows, so each pass ends with `VACUUM (INDEX_CLEANUP ON)` on the written tables: it removes them and trims the table back (without INDEX_CLEANUP ON, VACUUM may skip index cleanup when there are few dead rows, and then cannot trim). B-tree indexes keep pages they grew into, though, so an experiment's resume check uses table sizes and index names, not index sizes. A smoke test of the write statements on `syn_hotel` changed its primary-key index sizes before this was understood, so `syn_hotel` no longer matches its labelling fingerprint; its validation measurements were already complete. For the test split, the per-query `eval --measure-missing` run (which checks the labelling fingerprint) therefore runs before the workload experiments.
 
 The same trial showed that when writes dominate, the replay can measure far more write cost than the separate write passes predict (one set: predicted -1.5 s, measured -21.7 s per period). A likely cause is cache pressure: in the replay the writes follow heavy reads, so index pages have been evicted. The replay is the measurement that counts; reports show predicted and measured side by side.
+
+## 2026-12-31: Validation workload results and advisor latency
+
+From `results/phase6/validation_workloads.json` (3 synthetic schemas x 3 mixes x 3 budgets = 27 instances; a set counts as a verified gain or loss when its measured 95% interval excludes 0):
+
+- Write awareness matters: greedy and exact have no verified losses (8 and 9 verified gains). Each query's first advisor pick has 2 verified losses and greedy ignoring writes has 4, all in write-heavy mixes.
+- Greedy and exact (CP-SAT, optimal on all 27) choose the same set in 15 instances. Where they differ, exact scores higher on greedy's own set objective in 11 of 12, despite optimizing the simpler facility-location model; measured differences go both ways and are within noise.
+- Measured over predicted net saving has median 0.80 across 104 replayed sets.
+- Write-heavy replays are very noisy (intervals around +/-10 s per period), so the summed measured net saving across instances is dominated by noise and is not a headline number; the verified counts are.
+
+`results/phase6/latency.json` (50 validation queries, machine idle): the whole advisor takes p50 5.8 s, p95 10.1 s on CPU, almost all of it generation (p50 5.2 s, p95 8.7 s); peak RSS 2.4 GB. Earlier runs, including the phase 5 generator latencies, were not always on an idle machine, so these are the latency numbers to report.
