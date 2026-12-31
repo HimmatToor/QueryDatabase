@@ -43,7 +43,8 @@ def test_missing_skips_picks_measured_in_labelling_or_earlier_extra_runs(tmp_pat
     assert [c.columns for c in todo["q1"]] == [("c",)]
 
 
-def test_test_split_is_sealed(tmp_path: Path) -> None:
+def test_test_split_is_sealed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(data, "TEST_SPLIT_OPEN", False)
     manifest = tmp_path / "splits.json"
     manifest.write_text(json.dumps({"splits": {"x": "test", "y": "validation"}}))
     assert data.schemas("validation", manifest) == ["y"]

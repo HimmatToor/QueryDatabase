@@ -321,7 +321,7 @@ def recommend(
 
 @app.command()
 def latency(
-    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = "validation",
+    split: Annotated[str, typer.Option(help="validation or test.")] = "validation",
     limit: Annotated[int, typer.Option(help="How many queries, seeded sample.")] = 50,
     seed: SeedOption = 2026,
     threads: Annotated[int | None, typer.Option(help="CPU threads (default: all).")] = None,
@@ -693,9 +693,7 @@ def generator_export(
 def generator_predict(
     model: Annotated[Path, typer.Option(help="GGUF model file.")],
     name: Annotated[str, typer.Option(help="Short name, e.g. base_q4 or finetuned_q4.")],
-    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = (
-        "validation"
-    ),
+    split: Annotated[str, typer.Option(help="validation or test.")] = ("validation"),
     limit: Annotated[int | None, typer.Option(help="Stop after this many queries.")] = None,
     threads: Annotated[int | None, typer.Option(help="CPU threads (default: all).")] = None,
     seed: SeedOption = 2026,
@@ -723,9 +721,7 @@ def generator_predict(
 @generator_app.command("estimate")
 def generator_estimate(
     name: Annotated[str, typer.Option(help="Generator name used with `generator predict`.")],
-    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = (
-        "validation"
-    ),
+    split: Annotated[str, typer.Option(help="validation or test.")] = ("validation"),
 ) -> None:
     """HypoPG estimates (EXPLAIN only) for the generator's new candidates, for the ranker."""
     from querydatabase.datagen import label as labeller
@@ -747,9 +743,7 @@ def generator_estimate(
 
 @app.command(name="eval")
 def evaluate(
-    split: Annotated[str, typer.Option(help="validation (the test split opens in phase 6).")] = (
-        "validation"
-    ),
+    split: Annotated[str, typer.Option(help="validation or test.")] = ("validation"),
     dexter: Annotated[
         bool, typer.Option(help="First collect Dexter suggestions (Docker, resumable).")
     ] = False,
@@ -837,7 +831,7 @@ def optimize_calibrate(
 
 @optimize_app.command("run")
 def optimize_run(
-    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = "validation",
+    split: Annotated[str, typer.Option(help="validation or test.")] = "validation",
     schema: Annotated[
         list[str] | None, typer.Option(help="Schemas to run (default: the split's).")
     ] = None,
@@ -867,7 +861,7 @@ def optimize_run(
 
 @optimize_app.command("report")
 def optimize_report(
-    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = "validation",
+    split: Annotated[str, typer.Option(help="validation or test.")] = "validation",
     seed: SeedOption = 2026,
     noise_path: NoiseOption = NOISE_PROFILE,
     out: OutOption = None,
