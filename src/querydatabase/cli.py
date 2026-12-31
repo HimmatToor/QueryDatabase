@@ -21,6 +21,8 @@ datagen_app = typer.Typer(no_args_is_help=True, help="Generate dataset workloads
 app.add_typer(datagen_app, name="datagen")
 generator_app = typer.Typer(no_args_is_help=True, help="LLM candidate generator.")
 app.add_typer(generator_app, name="generator")
+optimize_app = typer.Typer(no_args_is_help=True, help="Workload index-set optimizer.")
+app.add_typer(optimize_app, name="optimize")
 
 DATA_DIR = Path("data")
 RAW_DIR = DATA_DIR / "raw"  # third-party downloads; ignored by git
@@ -814,6 +816,82 @@ def _done_ids(path: Path) -> set[str]:
     from querydatabase.datagen import label as labeller
 
     return {r["query_id"] for r in labeller.read_records(path) if r["status"] == "ok"}
+
+
+CALIBRATION = Path("results/phase6/calibration.json")
+
+
+@optimize_app.command("calibrate")
+def optimize_calibrate(
+    out: Annotated[Path, typer.Option(help="Results path.")] = CALIBRATION,
+) -> None:
+    """Fit HypoPG cost ratio -> measured time ratio on train; check it on validation."""
+    from querydatabase.eval import data
+    from querydatabase.optimizer import costs
+
+    fit = costs.fit_exponent(costs.calibration_pairs(data.load("train")))
+    check = costs.check(costs.calibration_pairs(data.load("validation")), fit["exponent"])
+    _write_results(out, {"train": fit, "validation": check})
+    typer.echo(f"exponent {fit['exponent']:.3f} from {fit['pairs']} train measurements")
+
+
+@optimize_app.command("run")
+def optimize_run(
+    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = "validation",
+    schema: Annotated[
+        list[str] | None, typer.Option(help="Schemas to run (default: the split's).")
+    ] = None,
+    seed: SeedOption = 2026,
+) -> None:
+    """Workload experiment per schema: write cost, solve, replay (benchmark: run alone)."""
+    from querydatabase.eval import data
+    from querydatabase.optimizer import run
+
+    try:
+        names = schema or [s for s in data.schemas(split) if s not in run.SKIPPED_SCHEMAS]
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    exponent = json.loads(CALIBRATION.read_text())["train"]["exponent"]
+    settings = Settings.from_env()
+    for name in names:
+        run.run(
+            settings.sandbox_ddl_dsn,
+            settings.sandbox_runner_dsn,
+            split,
+            name,
+            exponent,
+            seed,
+            log=typer.echo,
+        )
+
+
+@optimize_app.command("report")
+def optimize_report(
+    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = "validation",
+    seed: SeedOption = 2026,
+    noise_path: NoiseOption = NOISE_PROFILE,
+    out: OutOption = None,
+) -> None:
+    """Predicted and measured workload gains from finished experiments."""
+    from querydatabase.eval import data
+    from querydatabase.optimizer import run
+
+    try:
+        names = [s for s in data.schemas(split) if s not in run.SKIPPED_SCHEMAS]
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    noise_model, _ = _noise(noise_path)
+    states = [run.load_state(run.state_path(split, n)) for n in names]
+    summary = run.summarize([s for s in states if s], noise_model, seed)
+    summary["calibration"] = json.loads(CALIBRATION.read_text())
+    _write_results(out or Path(f"results/phase6/{split}_workloads.json"), summary)
+    for name, m in summary["methods"].items():
+        typer.echo(
+            f"{name:<24} net {m['measured_net_ms_total']:9.1f} ms  verified gain "
+            f"{m['verified_gain']}/{m['instances']}  verified loss {m['verified_loss']}"
+        )
+    g = summary["greedy_vs_exact"]
+    typer.echo(f"greedy = exact on {g['same_set']}/{g['instances']} instances")
 
 
 if __name__ == "__main__":

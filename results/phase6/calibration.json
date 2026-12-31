@@ -1,0 +1,14 @@
+{
+  "train": {
+    "exponent": 0.5538256302913274,
+    "pairs": 11147,
+    "r2_log": 0.6723647730986191,
+    "median_abs_log_error": 0.4818505527400204,
+    "median_abs_log_error_uncalibrated": 0.6386625539269302
+  },
+  "validation": {
+    "pairs": 1566,
+    "median_abs_log_error": 0.4603567247062045,
+    "median_abs_log_error_uncalibrated": 0.6480240704904435
+  }
+}
