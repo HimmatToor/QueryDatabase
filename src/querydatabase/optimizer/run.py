@@ -30,9 +30,11 @@ from querydatabase.optimizer import Item, costs, replay, solve, writes
 STATE_DIR = Path("data/optimizer")
 READS = 20
 MAX_READ_MS = 2_000.0  # keeps a replay pass to minutes; labelled queries go up to 10 s
-MIXES = {"read_heavy": 0.9, "balanced": 0.5, "write_heavy": 0.1}  # read share of executions
-EXECUTIONS = 100.0  # statements per workload period
-BUDGETS = {"5%": 0.05, "25%": 0.25, "unlimited": None}  # of the candidate tables' size
+# Share of the baseline workload's time spent in reads. Executions are a poor mix
+# measure here: one read takes hundreds of ms and an index adds about 1 ms to a write.
+MIXES = {"read_heavy": 0.9, "balanced": 0.5, "write_heavy": 0.1}
+# Storage budget as a share of the bytes greedy uses with no limit, so it always binds.
+BUDGETS = {"third": 1 / 3, "two_thirds": 2 / 3, "unlimited": None}
 METHODS = ("greedy", "exact", "first_picks", "greedy_ignoring_writes")
 
 
@@ -40,13 +42,16 @@ class EnvironmentChanged(RuntimeError):
     """The sandbox differs from when this schema's experiment started."""
 
 
-def environment_id(conn: psycopg.Connection, schema: str) -> str:
-    """The sandbox fingerprint with table sizes only, for resuming an experiment.
+MAX_TABLE_GROWTH = 0.01  # share of a table's pages, plus GROWTH_PAGES
+GROWTH_PAGES = 64
 
-    Write passes are rolled back and VACUUM trims the tables back, but a B-tree keeps
-    pages it grew into, and ANALYZE rewrites row estimates in place (docs/decisions.md).
-    So indexes count by name only and row estimates not at all; table sizes in pages,
-    settings, versions and host stay in the fingerprint.
+
+def environment(conn: psycopg.Connection, schema: str) -> dict[str, Any]:
+    """The sandbox fingerprint details, with table sizes in pages and index names only.
+
+    Write passes are rolled back, but the space they used stays: VACUUM only trims a
+    table when at least 1,000 pages (or 1/16 of it) are free, and a B-tree keeps pages
+    it grew into. ANALYZE rewrites row estimates in place (docs/decisions.md).
     """
     details = sandbox.environment(conn, schema)
     kinds: dict[str, str] = dict(
@@ -56,16 +61,35 @@ def environment_id(conn: psycopg.Connection, schema: str) -> str:
             (schema,),
         ).fetchall()
     )
-    details["dataset"]["relations"] = [
-        [name, pages] if kinds.get(name) == "r" else [name]
-        for name, _, pages in details["dataset"]["relations"]
-    ]
-    return sandbox.environment_id(details)
+    relations = details.pop("dataset")["relations"]
+    details["tables"] = {name: pages for name, _, pages in relations if kinds.get(name) == "r"}
+    details["indexes"] = sorted(name for name, _, _ in relations if kinds.get(name) == "i")
+    return details
+
+
+def same_environment(start: Mapping[str, Any], now: Mapping[str, Any]) -> bool:
+    """Everything equal, except that tables may grow a little (free space from writes)."""
+    if {k: v for k, v in start.items() if k != "tables"} != {
+        k: v for k, v in now.items() if k != "tables"
+    }:
+        return False
+    if start["tables"].keys() != now["tables"].keys():
+        return False
+    return all(
+        start["tables"][t]
+        <= now["tables"][t]
+        <= start["tables"][t] * (1 + MAX_TABLE_GROWTH) + GROWTH_PAGES
+        for t in start["tables"]
+    )
 
 
 def table_bytes(conn: psycopg.Connection, schema: str, table: str) -> int:
     row = conn.execute("SELECT pg_table_size(%s::regclass)", (f"{schema}.{table}",)).fetchone()
     return int(row[0]) if row else 0
+
+
+def _search_path(conn: psycopg.Connection, schema: str) -> None:
+    conn.execute("SELECT set_config('search_path', %s, false)", (f"{schema}, public",))
 
 
 def state_path(split: str, schema: str) -> Path:
@@ -93,12 +117,18 @@ def sample_reads(records: Sequence[dict[str, Any]], seed: int) -> list[dict[str,
     return random.Random(f"workload:{seed}").sample(pool, min(READS, len(pool)))
 
 
-def weights(reads: Sequence[str], writes_: Sequence[str], read_share: float) -> dict[str, float]:
-    if not writes_:
-        read_share = 1.0
-    return {q: EXECUTIONS * read_share / len(reads) for q in reads} | {
-        w: EXECUTIONS * (1 - read_share) / len(writes_) for w in writes_
-    }
+def weights(state: Mapping[str, Any], read_share: float) -> dict[str, float]:
+    """Each read runs once per period; every write equally often, so that writes take
+    (1 - read_share) of the baseline pass's time."""
+    base = {i: float(np.median(t)) for i, t in state["baseline"]["timings"].items()}
+    reads = [i["id"] for i in state["reads"]]
+    write_ids = [i["id"] for i in state["writes"]]
+    out = {q: 1.0 for q in reads}
+    write_time = sum(base[w] for w in write_ids)
+    if write_time > 0:
+        each = (1 - read_share) / read_share * sum(base[q] for q in reads) / write_time
+        out |= {w: each for w in write_ids}
+    return out
 
 
 def write_overheads(state: Mapping[str, Any]) -> dict[tuple[str, int], float]:
@@ -117,8 +147,7 @@ def problem(
     state: Mapping[str, Any], set_costs: costs.SetCosts, read_share: float
 ) -> solve.Problem:
     reads = [r["id"] for r in state["reads"]]
-    write_ids = [w["id"] for w in state["writes"]]
-    w = weights(reads, write_ids, read_share)
+    w = weights(state, read_share)
     overhead = write_overheads(state)
     write_ms = [0.0] * len(state["candidates"])
     for (item, i), ms in overhead.items():
@@ -148,12 +177,13 @@ def run(
     state = load_state(path)
     records = [r for r in data.load(split, labels_dir) if r["schema"] == schema]
     with psycopg.connect(ddl_dsn, autocommit=True) as conn, sandbox.benchmark_lock(conn):
-        env_id = environment_id(conn, schema)
-        if "environment_id" not in state:
+        _search_path(conn, schema)  # dataset queries name tables without a schema
+        env = environment(conn, schema)
+        if "environment" not in state:
             state |= _setup(conn, records, split, schema, seed, labels_dir, eval_dir)
-            state["environment_id"] = env_id
+            state["environment"] = env
             _save(path, state)
-        elif state["environment_id"] != env_id:
+        elif not same_environment(state["environment"], env):
             raise EnvironmentChanged(f"{schema}: sandbox changed since this experiment began")
         log(
             f"{schema}: {len(state['reads'])} reads, {len(state['writes'])} writes, "
@@ -172,6 +202,7 @@ def run(
 
         if "solutions" not in state:
             with psycopg.connect(runner_dsn, autocommit=True) as runner_conn:
+                _search_path(runner_conn, schema)
                 state["solutions"] = _solve(runner_conn, state, exponent, seed)
             _save(path, state)
             log(f"{schema}: solved {len(state['solutions'])} instances")
@@ -266,12 +297,12 @@ def _solve(
         base_ms,
         exponent,
     )
-    total_bytes = sum(state["table_bytes"].values())
     out = []
     for mix, share in MIXES.items():
         p = problem(state, set_costs, share)
+        unlimited = sum(p.bytes[i] for i in solve.greedy(p, None))
         for label, fraction in BUDGETS.items():
-            budget = None if fraction is None else int(fraction * total_bytes)
+            budget = None if fraction is None else int(fraction * unlimited)
             found = solve.exact(p, budget, seed)
             sets = {
                 "greedy": solve.greedy(p, budget),
@@ -349,7 +380,7 @@ def measured(
     j = distinct_sets(state).index(chosen)
     passes = state["replay"]
     items = [*state["reads"], *state["writes"]]
-    w = weights([i["id"] for i in state["reads"]], [i["id"] for i in state["writes"]], MIXES[mix])
+    w = weights(state, MIXES[mix])
     return replay.net_saving(
         w,
         {i["id"]: i["kind"] for i in items},
@@ -421,7 +452,6 @@ def summarize(
             "reads": READS,
             "max_read_ms": MAX_READ_MS,
             "mixes": MIXES,
-            "executions_per_period": EXECUTIONS,
             "budgets": BUDGETS,
             "seed": seed,
             "noise_profile": noise is not None,

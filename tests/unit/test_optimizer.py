@@ -74,3 +74,14 @@ def test_calibration_pairs_use_ok_measurements_of_used_indexes() -> None:
     }
     assert costs.calibration_pairs([record]) == [(0.25, 0.5)]
     assert math.isclose(costs.fit_exponent([(0.25, 0.5), (0.5, 0.5**0.5)])["exponent"], 0.5)
+
+
+def test_tables_may_grow_a_little_between_passes_but_nothing_else_may_change() -> None:
+    from querydatabase.optimizer import run
+
+    start = {"postgres": "18", "tables": {"t": 1000}, "indexes": ["t_pkey"]}
+    assert run.same_environment(start, start | {"tables": {"t": 1050}})
+    assert not run.same_environment(start, start | {"tables": {"t": 1200}})
+    assert not run.same_environment(start, start | {"tables": {"t": 999}})
+    assert not run.same_environment(start, start | {"indexes": []})
+    assert not run.same_environment(start, start | {"postgres": "19"})

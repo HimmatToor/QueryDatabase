@@ -29,13 +29,13 @@ def test_a_workload_pass_measures_reads_and_writes_and_changes_nothing(
             "fixtures.orders.delete",
         }
         before = conn.execute("SELECT count(*), sum(amount) FROM orders").fetchone()
-        env = run.environment_id(conn, "fixtures")
+        env = run.environment(conn, "fixtures")
         items = [Item("q", "read", SQL, 1.0), *write_items]
         base = replay.run_pass(conn, items, [])
         with_index = replay.run_pass(conn, items, [BY_CUSTOMER])
         after = replay.run_pass(conn, items, [])
         assert conn.execute("SELECT count(*), sum(amount) FROM orders").fetchone() == before
-        assert run.environment_id(conn, "fixtures") == env
+        assert run.same_environment(env, run.environment(conn, "fixtures"))
         left = conn.execute(
             "SELECT count(*) FROM pg_indexes "
             "WHERE schemaname = 'fixtures' AND indexname LIKE 'qd_%'"
