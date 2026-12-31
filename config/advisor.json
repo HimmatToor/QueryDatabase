@@ -2,7 +2,8 @@
   "source": "results/phase6/validation_report.json (gated_strict_finetuned_q4); docs/decisions.md",
   "generator": {
     "path": "models/finetuned-q4_k_m.gguf",
-    "sha256": "5eddb9467d38b2033a41329bc2a196eeff6af1b3c525d50d1bb5ca63f97ee548"
+    "sha256": "5eddb9467d38b2033a41329bc2a196eeff6af1b3c525d50d1bb5ca63f97ee548",
+    "predictions": "finetuned_q4"
   },
   "ranker": {
     "path": "models/ranker.txt",

@@ -11,6 +11,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+import lightgbm as lgb
+
+from querydatabase import advisor
 from querydatabase.contracts import IndexCandidate
 from querydatabase.datagen.label import read_records
 from querydatabase.eval import baselines, data, dexter, features, ranker
@@ -41,6 +44,14 @@ PAIRS = (
     ("gated_strict_finetuned_q4", "gated_finetuned_q4"),
     ("gated_strict_finetuned_q4", "ranker"),
     ("gated_strict_finetuned_q4", "generator_finetuned_q4"),
+    # The frozen advisor (config/advisor.json): baselines and ablations.
+    ("advisor", "hypopg_cost_tuned"),
+    ("advisor", "hypopg_cost"),
+    ("advisor", "dexter"),
+    ("advisor", "rules_only"),
+    ("advisor", "ranker"),  # without the LLM
+    ("advisor", "generator_finetuned_q4"),  # without the ranker
+    ("advisor", "gated_strict_base_q4"),  # untuned generator in the same pipeline
 )
 
 
@@ -106,6 +117,21 @@ def gated_methods(methods: Mapping[str, baselines.Method]) -> dict[str, baseline
             out[f"gated_{model}"] = gated(methods[name], pipeline, strict=False)
             out[f"gated_strict_{model}"] = gated(methods[name], pipeline, strict=True)
     return out
+
+
+def advisor_method(
+    split: str, eval_dir: Path, tables: ranker.Tables, config_path: Path = advisor.CONFIG_PATH
+) -> baselines.Method:
+    """The frozen advisor: config/advisor.json's ranker, threshold and generator answers."""
+    raw = json.loads(config_path.read_text())
+    config = advisor.Config.load(config_path)
+    if advisor.sha256(config.ranker_path) != config.ranker_sha256:
+        raise ValueError(f"{config.ranker_path} does not match config/advisor.json")
+    model = lgb.Booster(model_file=str(config.ranker_path))
+    name = raw["generator"]["predictions"]
+    generators, _ = generator_methods(split, eval_dir)
+    pipeline = pipeline_methods(split, eval_dir, model, config.threshold, tables)
+    return gated(generators[f"generator_{name}"], pipeline[f"pipeline_{name}"], config.strict)
 
 
 def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
@@ -240,6 +266,9 @@ def build(
     methods |= generators
     methods |= pipeline_methods(split, eval_dir, model, best["threshold"], tables)
     methods |= gated_methods(methods)
+    served = json.loads(advisor.CONFIG_PATH.read_text())["generator"]["predictions"]
+    if generator_path(split, served, eval_dir).exists():
+        methods["advisor"] = advisor_method(split, eval_dir, tables)
 
     picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
     _write_picks(picks_path(split, eval_dir), records, picks)
