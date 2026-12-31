@@ -199,3 +199,9 @@ Phase 5 showed the ranker barely uses generator candidates when it ranks them wi
 The rule was to keep the variant with the higher balanced score on validation. From `results/phase6/validation_report.json`: gated strict with the fine-tuned Q4 generator scores 0.914 [0.888, 0.939], gated 0.871. Against the ranker alone the difference is +0.055 [0.030, 0.083]: the false-positive rate falls from 0.133 to 0.047 and hit@1 is 0.875 against 0.852 (+0.023, interval spans 0). Against the generator alone it is +0.056 [0.022, 0.091], trading hit@1 (0.875 against 0.938) for far fewer false positives (0.047 against 0.220). Requiring agreement works because the two models make different mistakes on unimprovable queries.
 
 This is a choice made on validation, among two variants and three generator files, so its validation score is optimistic; the single test-split run gives the unbiased number. The "without plan input" ablation is skipped by the user's choice: it needs a separately trained generator.
+
+## 2026-12-31: The advisor uses the labelling candidate pool, random variations included
+
+`recommend` now runs the whole advisor (`src/querydatabase/advisor.py`): rule candidates, 10 random valid variations over the query's referenced columns, and the generator's answer, all estimated with HypoPG, then ranked and combined by agreement. The frozen settings (model file hashes, ranker threshold, combination) are in `config/advisor.json`, and the advisor refuses model files whose hash differs.
+
+The random variations exist to keep labels from inheriting HypoPG's blind spots, but on validation 90 of the ranker's 252 first picks came from them, so leaving them out at serving time would serve a different method from the one evaluated. The advisor generates them with the same function, seeded from the query text so the same query gets the same advice. `recommend --rules-only` keeps the earlier estimates-only behaviour, which needs no model files.

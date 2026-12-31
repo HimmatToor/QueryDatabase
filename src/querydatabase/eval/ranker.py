@@ -120,6 +120,25 @@ def score_rows(model: lgb.Booster, record: dict[str, Any], rows: Rows) -> Scored
     return Scored(record["query_id"], record["schema"], picks, values)
 
 
+def agree(
+    proposed: Sequence[IndexCandidate], ranked: Sequence[IndexCandidate], strict: bool
+) -> list[IndexCandidate]:
+    """The ranker decides whether to recommend; the generator's picks go first.
+
+    The ranker's picks fill the rest of the budget. With `strict`, an empty generator
+    answer also means no recommendation (docs/decisions.md, phase 6 advisor).
+    """
+    if not ranked or (strict and not proposed):
+        return []
+    seen: set[Any] = set()
+    picks = []
+    for c in [*proposed, *ranked]:
+        if c.key not in seen:
+            seen.add(c.key)
+            picks.append(c)
+    return picks[:BUDGET]
+
+
 def method(
     model: lgb.Booster, threshold: float, tables: Tables, measured_only: bool = False
 ) -> Method:

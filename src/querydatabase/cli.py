@@ -285,16 +285,90 @@ def _write_results(path: Path | None, payload: dict[str, Any]) -> None:
 
 
 @app.command()
-def recommend(sql_file: SqlOption, schema: SchemaOption = "public") -> None:
-    """Rule candidates ranked by HypoPG estimated cost. Builds nothing; estimates only."""
+def recommend(
+    sql_file: SqlOption,
+    schema: SchemaOption = "public",
+    rules_only: Annotated[
+        bool, typer.Option(help="Rule candidates by HypoPG cost only; no models needed.")
+    ] = False,
+) -> None:
+    """Recommend indexes for one query. Builds nothing: picks are not measured here."""
     from querydatabase.pipeline import recommend as run_recommend
 
+    sql = sql_file.read_text()
     with psycopg.connect(Settings.from_env().sandbox_runner_dsn, autocommit=True) as conn:
-        result = run_recommend(conn, sql_file.read_text(), schema)
-    typer.echo("HypoPG estimates (planner cost, not measured time):")
-    for e in result.estimates:
-        mark = "measure" if e.worth_measuring else "skip   "
-        typer.echo(f"  {mark} est. cost x{e.cost_ratio:<7.3f} {_describe(e.candidate)}")
+        if rules_only:
+            result = run_recommend(conn, sql, schema)
+            typer.echo("HypoPG estimates (planner cost, not measured time):")
+            for e in result.estimates:
+                mark = "measure" if e.worth_measuring else "skip   "
+                typer.echo(f"  {mark} est. cost x{e.cost_ratio:<7.3f} {_describe(e.candidate)}")
+            return
+        from querydatabase.advisor import Advisor, Config
+
+        advice = Advisor(Config.load()).advise(conn, sql, schema)
+    if not advice.picks:
+        typer.echo("No index recommended.")
+    for i, c in enumerate(advice.picks, 1):
+        ratio = next(e.cost_ratio for e in advice.estimates if e.candidate.key == c.key)
+        typer.echo(f"{i}. {_describe(c)}  [{c.source}] est. cost x{ratio:.3f} (not measured)")
+    stages = ", ".join(f"{k} {v:.1f}s" for k, v in advice.seconds.items())
+    typer.echo(f"time: {stages}; peak memory {advice.peak_rss_mb:.0f} MB")
+    typer.echo("Run `querydatabase benchmark` to measure before trusting a speedup.")
+
+
+@app.command()
+def latency(
+    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = "validation",
+    limit: Annotated[int, typer.Option(help="How many queries, seeded sample.")] = 50,
+    seed: SeedOption = 2026,
+    threads: Annotated[int | None, typer.Option(help="CPU threads (default: all).")] = None,
+    out: Annotated[Path, typer.Option(help="Results path.")] = Path("results/phase6/latency.json"),
+) -> None:
+    """Time the whole advisor per query on CPU (run with the machine idle)."""
+    import random
+
+    from querydatabase.advisor import CONFIG_PATH, Advisor, Config
+    from querydatabase.eval import data
+
+    try:
+        records = data.load(split)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    sample = random.Random(seed).sample(records, min(limit, len(records)))
+    advisor = Advisor(Config.load(), threads)
+    rows = []
+    with psycopg.connect(Settings.from_env().sandbox_runner_dsn, autocommit=True) as conn:
+        for i, r in enumerate(sample, 1):
+            advice = advisor.advise(conn, r["sql"], r["schema"])
+            rows.append(
+                {
+                    "query_id": r["query_id"],
+                    "picks": len(advice.picks),
+                    "generator_valid": advice.generator_valid,
+                    "seconds": advice.seconds,
+                    "peak_rss_mb": advice.peak_rss_mb,
+                }
+            )
+            typer.echo(f"[{i}/{len(sample)}] {r['query_id']} {advice.seconds['total']:.1f}s")
+
+    def quantiles(stage: str) -> dict[str, float]:
+        values = sorted(row["seconds"][stage] for row in rows)
+        return {
+            "p50": values[len(values) // 2],
+            "p95": values[min(len(values) - 1, int(0.95 * len(values)))],
+        }
+
+    summary = {
+        "split": split,
+        "queries": len(rows),
+        "seconds": {stage: quantiles(stage) for stage in rows[0]["seconds"]},
+        "peak_rss_mb": max(row["peak_rss_mb"] for row in rows),
+        "threads": threads,
+        "config": json.loads(CONFIG_PATH.read_text()),
+    }
+    _write_results(out, {"summary": summary, "queries": rows})
+    typer.echo(json.dumps(summary["seconds"]["total"]))
 
 
 @app.command()

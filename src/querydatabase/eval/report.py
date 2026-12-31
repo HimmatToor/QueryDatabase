@@ -89,24 +89,8 @@ def pipeline_methods(
 def gated(
     generator: baselines.Method, pipeline: baselines.Method, strict: bool
 ) -> baselines.Method:
-    """The ranker decides whether to recommend; the generator's picks go first.
-
-    The ranker's picks fill the rest of the budget. With `strict`, an empty
-    generator answer also means no recommendation.
-    """
-
     def pick(record: dict[str, Any]) -> list[IndexCandidate]:
-        ranked = pipeline(record)
-        proposed = generator(record)
-        if not ranked or (strict and not proposed):
-            return []
-        seen: set[Any] = set()
-        picks = []
-        for c in [*proposed, *ranked]:
-            if c.key not in seen:
-                seen.add(c.key)
-                picks.append(c)
-        return picks[:BUDGET]
+        return ranker.agree(generator(record), pipeline(record), strict)
 
     return pick
 
