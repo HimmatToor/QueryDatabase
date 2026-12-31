@@ -188,3 +188,14 @@ DPO is not run: SFT already passes the gate, and the open question is how the ra
 ## 2026-12-31: Qwen3.5-2B comparison dropped; the generator stays at 1.5B
 
 SPEC section 15 item 4 is closed with Qwen2.5-Coder-1.5B-Instruct. The deferred Qwen3.5-2B comparison is dropped because the 1.5B model passed the decision gate by a wide margin, its Q4_K_M build already serves within 2 GB and 7.8 s p95 on CPU, and the remaining gap is in how the ranker uses its candidates, which a larger generator would not fix. SPEC section 3 is updated to match.
+
+## 2026-12-31: Phase 6 advisor: the ranker and the generator must agree
+
+Phase 5 showed the ranker barely uses generator candidates when it ranks them with rule candidates. Instead of retraining it (which needs out-of-fold generator predictions on train, about 10 GPU hours), the two are combined by a fixed rule. Two variants were declared in code before either was scored:
+
+- gated: recommend only when the ranker (over rule and generator candidates) would; the generator's picks go first and the ranker's fill the budget.
+- gated strict: as gated, but also recommend nothing when the generator answers "no index".
+
+The rule was to keep the variant with the higher balanced score on validation. From `results/phase6/validation_report.json`: gated strict with the fine-tuned Q4 generator scores 0.914 [0.888, 0.939], gated 0.871. Against the ranker alone the difference is +0.055 [0.030, 0.083]: the false-positive rate falls from 0.133 to 0.047 and hit@1 is 0.875 against 0.852 (+0.023, interval spans 0). Against the generator alone it is +0.056 [0.022, 0.091], trading hit@1 (0.875 against 0.938) for far fewer false positives (0.047 against 0.220). Requiring agreement works because the two models make different mistakes on unimprovable queries.
+
+This is a choice made on validation, among two variants and three generator files, so its validation score is optimistic; the single test-split run gives the unbiased number. The "without plan input" ablation is skipped by the user's choice: it needs a separately trained generator.

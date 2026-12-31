@@ -36,6 +36,11 @@ PAIRS = (
     ("generator_finetuned_q4", "ranker"),
     ("pipeline_finetuned_q4", "pipeline_base_q4"),
     ("pipeline_finetuned_q4", "ranker"),
+    ("gated_finetuned_q4", "ranker"),
+    ("gated_finetuned_q4", "generator_finetuned_q4"),
+    ("gated_strict_finetuned_q4", "gated_finetuned_q4"),
+    ("gated_strict_finetuned_q4", "ranker"),
+    ("gated_strict_finetuned_q4", "generator_finetuned_q4"),
 )
 
 
@@ -79,6 +84,44 @@ def pipeline_methods(
 
         methods[f"pipeline_{name}"] = pick
     return methods
+
+
+def gated(
+    generator: baselines.Method, pipeline: baselines.Method, strict: bool
+) -> baselines.Method:
+    """The ranker decides whether to recommend; the generator's picks go first.
+
+    The ranker's picks fill the rest of the budget. With `strict`, an empty
+    generator answer also means no recommendation.
+    """
+
+    def pick(record: dict[str, Any]) -> list[IndexCandidate]:
+        ranked = pipeline(record)
+        proposed = generator(record)
+        if not ranked or (strict and not proposed):
+            return []
+        seen: set[Any] = set()
+        picks = []
+        for c in [*proposed, *ranked]:
+            if c.key not in seen:
+                seen.add(c.key)
+                picks.append(c)
+        return picks[:BUDGET]
+
+    return pick
+
+
+def gated_methods(methods: Mapping[str, baselines.Method]) -> dict[str, baselines.Method]:
+    out = {}
+    for name in methods:
+        if not name.startswith("generator_"):
+            continue
+        model = name.removeprefix("generator_")
+        pipeline = methods.get(f"pipeline_{model}")
+        if pipeline is not None:
+            out[f"gated_{model}"] = gated(methods[name], pipeline, strict=False)
+            out[f"gated_strict_{model}"] = gated(methods[name], pipeline, strict=True)
+    return out
 
 
 def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
@@ -212,6 +255,7 @@ def build(
     generators, generator_stats = generator_methods(split, eval_dir)
     methods |= generators
     methods |= pipeline_methods(split, eval_dir, model, best["threshold"], tables)
+    methods |= gated_methods(methods)
 
     picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
     _write_picks(picks_path(split, eval_dir), records, picks)

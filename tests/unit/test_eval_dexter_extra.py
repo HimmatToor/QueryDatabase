@@ -95,3 +95,25 @@ def test_comparisons_cover_only_methods_that_ran() -> None:
     found = report.comparisons(scores, seed=1)
     assert list(found) == ["pipeline_finetuned_q4_minus_ranker"]
     assert found["pipeline_finetuned_q4_minus_ranker"]["hit_at_1"]["value"] == -1.0
+
+
+def test_gated_puts_generator_picks_first_and_follows_the_ranker_on_silence() -> None:
+    from querydatabase.contracts import IndexCandidate
+    from querydatabase.eval import report
+
+    a, b = (IndexCandidate.model_validate(index(c)) for c in "ab")
+    a_llm = a.model_copy(update={"source": "llm"})
+
+    def ranker(record: dict[str, Any]) -> list[IndexCandidate]:
+        return [] if record["quiet"] else [a, b]
+
+    def generator(record: dict[str, Any]) -> list[IndexCandidate]:
+        return list(record["proposed"])
+
+    loose = report.gated(generator, ranker, strict=False)
+    strict = report.gated(generator, ranker, strict=True)
+    assert [c.columns for c in loose({"quiet": False, "proposed": [a_llm]})] == [("a",), ("b",)]
+    assert loose({"quiet": False, "proposed": [a_llm]})[0].source == "llm"
+    assert loose({"quiet": True, "proposed": [a_llm]}) == []
+    assert [c.columns for c in loose({"quiet": False, "proposed": []})] == [("a",), ("b",)]
+    assert strict({"quiet": False, "proposed": []}) == []
