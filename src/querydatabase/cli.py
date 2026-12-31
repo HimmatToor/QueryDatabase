@@ -19,6 +19,8 @@ load_app = typer.Typer(no_args_is_help=True, help="Load benchmark datasets into 
 app.add_typer(load_app, name="load")
 datagen_app = typer.Typer(no_args_is_help=True, help="Generate dataset workloads.")
 app.add_typer(datagen_app, name="datagen")
+generator_app = typer.Typer(no_args_is_help=True, help="LLM candidate generator.")
+app.add_typer(generator_app, name="generator")
 
 DATA_DIR = Path("data")
 RAW_DIR = DATA_DIR / "raw"  # third-party downloads; ignored by git
@@ -577,6 +579,94 @@ def _print_analysis(result: Analysis) -> None:
             }
             used = "  ".join(f"{k}={','.join(v)}" for k, v in roles.items() if v)
             typer.echo(f"  {table.schema_name}.{table.table:<12} {used}")
+
+
+@generator_app.command("export")
+def generator_export(
+    out_dir: Annotated[Path, typer.Option(help="Where the chat JSONL files go.")] = DATA_DIR
+    / "sft",
+    out: OutOption = Path("results/phase5/sft_data.json"),
+) -> None:
+    """Write train and validation chat examples for fine-tuning (upload out_dir to Kaggle)."""
+    from querydatabase.eval import data
+    from querydatabase.generator import dataset
+
+    summary: dict[str, Any] = {
+        "model_id": dataset.MODEL_ID,
+        "model_revision": dataset.MODEL_REVISION,
+    }
+    for split in ("train", "validation"):
+        records = data.load(split)
+        tables = {
+            s: json.loads((DATA_DIR / "labels" / f"{s}.tables.json").read_text())
+            for s in {r["schema"] for r in records}
+        }
+        examples = [dataset.example(r, tables[r["schema"]]) for r in records]
+        counts = dataset.token_counts(examples, RAW_DIR)
+        dataset.write(examples, out_dir / f"{split}.jsonl")
+        empty = sum(e["messages"][-1]["content"] == '{"indexes": []}' for e in examples)
+        summary[split] = dataset.length_summary(counts) | {
+            "empty_target_share": empty / len(examples)
+        }
+        typer.echo(f"{split}: {len(examples)} examples -> {out_dir / f'{split}.jsonl'}")
+    _write_results(out, summary)
+    typer.echo(json.dumps(summary, indent=2))
+
+
+@generator_app.command("predict")
+def generator_predict(
+    model: Annotated[Path, typer.Option(help="GGUF model file.")],
+    name: Annotated[str, typer.Option(help="Short name, e.g. base_q4 or finetuned_q4.")],
+    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = (
+        "validation"
+    ),
+    limit: Annotated[int | None, typer.Option(help="Stop after this many queries.")] = None,
+    threads: Annotated[int | None, typer.Option(help="CPU threads (default: all).")] = None,
+    seed: SeedOption = 2026,
+) -> None:
+    """Run the generator on CPU over a split (resumable); writes data/eval/<split>_<name>.jsonl."""
+    from querydatabase.eval import data, report
+    from querydatabase.generator import infer
+
+    try:
+        records = data.load(split)[:limit]
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    tables = {
+        s: json.loads((DATA_DIR / "labels" / f"{s}.tables.json").read_text())
+        for s in {r["schema"] for r in records}
+    }
+    out = report.generator_path(split, name)
+    generator = infer.Generator(model, seed, threads)
+    for i, line in enumerate(infer.predict(generator, records, tables, out), 1):
+        picks = ", ".join(f"{c['table']}({','.join(c['columns'])})" for c in line["candidates"])
+        mark = "ok " if line["valid"] else "BAD"
+        typer.echo(f"[{i}] {line['query_id']} {mark} {line['seconds']:5.1f}s  {picks or '-'}")
+
+
+@generator_app.command("estimate")
+def generator_estimate(
+    name: Annotated[str, typer.Option(help="Generator name used with `generator predict`.")],
+    split: Annotated[str, typer.Option(help="validation (test opens in phase 6).")] = (
+        "validation"
+    ),
+) -> None:
+    """HypoPG estimates (EXPLAIN only) for the generator's new candidates, for the ranker."""
+    from querydatabase.datagen import label as labeller
+    from querydatabase.eval import data, report
+    from querydatabase.generator import estimates
+
+    try:
+        records = data.load(split)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    predictions = {
+        r["query_id"]: r for r in labeller.read_records(report.generator_path(split, name))
+    }
+    out = report.estimates_path(split, name)
+    runner_dsn = Settings.from_env().sandbox_runner_dsn
+    for i, line in enumerate(estimates.estimate_new(runner_dsn, records, predictions, out), 1):
+        typer.echo(f"[{i}] {line['query_id']} {len(line['entries'])} new candidates")
 
 
 @app.command(name="eval")

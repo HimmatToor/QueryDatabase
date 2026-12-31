@@ -1,0 +1,6 @@
+{
+"base-q4_k_m.gguf": "2dcc227a79805d16134836a84d80e185092e61f890dfea74ef59bd9bc9a84958",
+"finetuned-f16.gguf": "21c9c80a4ad97db1158c36ef7172c30be850ad78b68d02d71962e84b19547375",
+"finetuned-q4_k_m.gguf": "5eddb9467d38b2033a41329bc2a196eeff6af1b3c525d50d1bb5ca63f97ee548",
+"llama_cpp_commit": "f5e6915c28f10330885fcb9243a93ae98d3115ab"
+}

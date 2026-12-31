@@ -26,6 +26,17 @@ from querydatabase.eval.metrics import (
 
 EVAL_DIR = Path("data/eval")
 MODEL_PATH = Path("models/ranker.txt")
+# Phase 5 questions: does fine-tuning help, what does quantization cost, does the
+# generator add to the ranker. A pair is reported only when both methods exist.
+PAIRS = (
+    ("ranker", "hypopg_cost_tuned"),
+    ("ranker", "hypopg_cost"),
+    ("generator_finetuned_q4", "generator_base_q4"),
+    ("generator_finetuned_f16", "generator_finetuned_q4"),
+    ("generator_finetuned_q4", "ranker"),
+    ("pipeline_finetuned_q4", "pipeline_base_q4"),
+    ("pipeline_finetuned_q4", "ranker"),
+)
 
 
 def extra_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
@@ -38,6 +49,36 @@ def picks_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
 
 def dexter_path(split: str, eval_dir: Path = EVAL_DIR) -> Path:
     return eval_dir / f"{split}_dexter.jsonl"
+
+
+def generator_path(split: str, name: str, eval_dir: Path = EVAL_DIR) -> Path:
+    return eval_dir / f"{split}_generator_{name}.jsonl"
+
+
+def estimates_path(split: str, name: str, eval_dir: Path = EVAL_DIR) -> Path:
+    return eval_dir / f"{split}_generator_{name}_estimates.jsonl"
+
+
+def pipeline_methods(
+    split: str, eval_dir: Path, model: Any, threshold: float, tables: ranker.Tables
+) -> dict[str, baselines.Method]:
+    """Rules plus generator candidates, ordered by the ranker (one method per generator)."""
+    methods: dict[str, baselines.Method] = {}
+    for path in sorted(eval_dir.glob(f"{split}_generator_*_estimates.jsonl")):
+        name = path.stem.removeprefix(f"{split}_generator_").removesuffix("_estimates")
+        extra = {r["query_id"]: r["entries"] for r in read_records(path)}
+        rank = ranker.method(model, threshold, tables)
+
+        def pick(
+            record: dict[str, Any],
+            extra: dict[str, Any] = extra,
+            rank: baselines.Method = rank,
+        ) -> list[IndexCandidate]:
+            entries = extra.get(record["query_id"], [])
+            return rank(record | {"candidates": [*record["candidates"], *entries]})
+
+        methods[f"pipeline_{name}"] = pick
+    return methods
 
 
 def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
@@ -73,6 +114,39 @@ def dexter_method(path: Path) -> baselines.Method | None:
     return pick
 
 
+def generator_methods(
+    split: str, eval_dir: Path
+) -> tuple[dict[str, baselines.Method], dict[str, Any]]:
+    """A method per prediction file, plus valid-output rate, latency and memory per model."""
+    methods: dict[str, baselines.Method] = {}
+    stats: dict[str, Any] = {}
+    for path in sorted(eval_dir.glob(f"{split}_generator_*.jsonl")):
+        if path.stem.endswith("_estimates"):
+            continue
+        name = path.stem.removeprefix(f"{split}_generator_")
+        lines = {r["query_id"]: r for r in read_records(path)}
+
+        def pick(record: dict[str, Any], lines: dict[str, Any] = lines) -> list[IndexCandidate]:
+            line = lines.get(record["query_id"])
+            if line is None or baselines.too_fast(record):
+                return []
+            return [IndexCandidate.model_validate(c) for c in line["candidates"]][:BUDGET]
+
+        methods[f"generator_{name}"] = pick
+        seconds = sorted(r["seconds"] for r in lines.values())
+        stats[name] = {
+            "predictions": len(lines),
+            "valid_output_rate": sum(r["valid"] for r in lines.values()) / len(lines),
+            "latency_s": {
+                "p50": seconds[len(seconds) // 2],
+                "p95": seconds[min(len(seconds) - 1, int(0.95 * len(seconds)))],
+            },
+            "peak_rss_mb": max(r["peak_rss_mb"] for r in lines.values()),
+            "finish_reasons": dict(Counter(r["finish_reason"] for r in lines.values())),
+        }
+    return methods, stats
+
+
 def _scores(
     records: Sequence[dict[str, Any]],
     picks: Mapping[str, list[IndexCandidate]],
@@ -87,6 +161,14 @@ def _scores(
         )
         for r in records
     ]
+
+
+def comparisons(scores: Mapping[str, Sequence[QueryScore]], seed: int) -> dict[str, Any]:
+    return {
+        f"{a}_minus_{b}": paired_difference(scores[a], scores[b], seed)
+        for a, b in PAIRS
+        if a in scores and b in scores
+    }
 
 
 def _summaries(scores: Sequence[QueryScore], seed: int) -> dict[str, Any]:
@@ -127,15 +209,15 @@ def build(
     if dexter_pick is not None:
         methods["dexter"] = dexter_pick
 
+    generators, generator_stats = generator_methods(split, eval_dir)
+    methods |= generators
+    methods |= pipeline_methods(split, eval_dir, model, best["threshold"], tables)
+
     picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
     _write_picks(picks_path(split, eval_dir), records, picks)
     extra = extra_by_query(extra_path(split, eval_dir))
     scores = {name: _scores(records, p, extra) for name, p in picks.items()}
 
-    comparisons = {
-        f"ranker_minus_{other}": paired_difference(scores["ranker"], scores[other], seed)
-        for other in ("hypopg_cost_tuned", "hypopg_cost")
-    }
     return {
         "split": split,
         "seed": seed,
@@ -143,8 +225,9 @@ def build(
         "queries": len(records),
         "extra_measurements": sum(len(v) for v in extra.values()),
         "methods": {name: _summaries(s, seed) for name, s in scores.items()},
+        "generators": generator_stats,
         "dexter": dexter_status(dexter_path(split, eval_dir)) if dexter_pick else "not run",
-        "comparisons": comparisons,
+        "comparisons": comparisons(scores, seed),
         "tuning": {
             "objective": "0.5 * hit@1 + 0.5 * (1 - false-positive rate), on train",
             "hypopg": hypopg_tuning,

@@ -57,3 +57,41 @@ def test_row_estimates_are_swapped_without_touching_the_rest() -> None:
     rebuilt = extra.with_row_estimates(details, {"t": 100.0, "t_pkey": 100.0})
     assert rebuilt["dataset"]["relations"] == [["t", 100, 9], ["t_pkey", 100, 3]]
     assert relations[0][1] == 101  # input untouched
+
+
+def test_generator_predictions_become_a_method_with_serving_stats(tmp_path: Path) -> None:
+    from querydatabase.eval import report
+
+    line = {
+        "query_id": "q1",
+        "schema": "s",
+        "candidates": [index("a") | {"source": "llm"}],
+        "valid": True,
+        "seconds": 2.0,
+        "peak_rss_mb": 900.0,
+        "finish_reason": "stop",
+    }
+    append_record(report.generator_path("validation", "base_q4", tmp_path), line)
+    methods, stats = report.generator_methods("validation", tmp_path)
+    picks = methods["generator_base_q4"]({"query_id": "q1", "probe_ms": 50.0})
+    assert [c.columns for c in picks] == [("a",)]
+    assert methods["generator_base_q4"]({"query_id": "q1", "probe_ms": 1.0}) == []
+    assert stats["base_q4"]["valid_output_rate"] == 1.0
+    assert stats["base_q4"]["latency_s"]["p95"] == 2.0
+
+
+def test_comparisons_cover_only_methods_that_ran() -> None:
+    from querydatabase.contracts import IndexCandidate
+    from querydatabase.eval import metrics, report
+
+    hit = metrics.Outcome("ok", 3.0, True)
+    scores = {
+        name: [metrics.score("q1", "s", picks, {metrics.key(index("a")): hit})]
+        for name, picks in [
+            ("ranker", [IndexCandidate.model_validate(index("a"))]),
+            ("pipeline_finetuned_q4", []),
+        ]
+    }
+    found = report.comparisons(scores, seed=1)
+    assert list(found) == ["pipeline_finetuned_q4_minus_ranker"]
+    assert found["pipeline_finetuned_q4_minus_ranker"]["hit_at_1"]["value"] == -1.0
