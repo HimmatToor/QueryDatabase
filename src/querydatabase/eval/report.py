@@ -33,6 +33,7 @@ PAIRS = (
     ("ranker", "hypopg_cost"),
     ("generator_finetuned_q4", "generator_base_q4"),
     ("generator_finetuned_f16", "generator_finetuned_q4"),
+    ("generator_finetuned_q4", "ranker"),
     ("pipeline_finetuned_q4", "pipeline_base_q4"),
     ("pipeline_finetuned_q4", "ranker"),
 )
