@@ -17,7 +17,8 @@ from querydatabase.datagen.label import read_records
 from querydatabase.datagen.schemas import generate
 from querydatabase.datasets import synthetic
 
-# Most queries take over 5 ms at this scale, so they are labelled rather than skipped. Own schema name, so the full-size syn_crm is untouched.
+# Most queries take over 5 ms at this scale, so they are labelled, not skipped, and the
+# labeller is still running when it is killed. Own schema name: syn_crm is untouched.
 SCHEMA = replace(generate("crm", 2026, scale=0.3), name="it_crm")
 COUNT = 6
 
