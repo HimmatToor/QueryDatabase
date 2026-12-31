@@ -184,3 +184,7 @@ From `results/phase5/validation_report.json` (407 validation queries, 257 improv
 - Pipeline (the phase 4 ranker over rule and generator candidates) against the ranker alone: +0.008 [0.000, 0.018], with lower regret (-0.019 [-0.036, -0.004]). The fine-tuned generator adds no more to the pipeline than the untuned one (+0.002 [-0.006, 0.010]). The ranker was trained only on rule and random candidates, so it does not know how far to trust an LLM candidate and keeps most of the generator's better first picks out of the top spot.
 
 DPO is not run: SFT already passes the gate, and the open question is how the ranker and generator are combined, not the generator itself. How to combine them (for example, retraining the ranker with generator candidates as features or candidates, which needs out-of-fold generator predictions on train) is left for when the pipeline is assembled.
+
+## 2026-12-31: Qwen3.5-2B comparison dropped; the generator stays at 1.5B
+
+SPEC section 15 item 4 is closed with Qwen2.5-Coder-1.5B-Instruct. The deferred Qwen3.5-2B comparison is dropped because the 1.5B model passed the decision gate by a wide margin, its Q4_K_M build already serves within 2 GB and 7.8 s p95 on CPU, and the remaining gap is in how the ranker uses its candidates, which a larger generator would not fix. SPEC section 3 is updated to match.
