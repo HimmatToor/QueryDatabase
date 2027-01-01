@@ -146,12 +146,18 @@ def write_overheads(state: Mapping[str, Any]) -> dict[tuple[str, int], float]:
 def problem(
     state: Mapping[str, Any], set_costs: costs.SetCosts, read_share: float
 ) -> solve.Problem:
-    reads = [r["id"] for r in state["reads"]]
-    w = weights(state, read_share)
+    return weighted_problem(state, set_costs, weights(state, read_share))
+
+
+def weighted_problem(
+    state: Mapping[str, Any], set_costs: costs.SetCosts, w: Mapping[str, float]
+) -> solve.Problem:
+    """The experiment's problem with any per-item weights; items missing from `w` are out."""
+    reads = [r["id"] for r in state["reads"] if r["id"] in w]
     overhead = write_overheads(state)
     write_ms = [0.0] * len(state["candidates"])
     for (item, i), ms in overhead.items():
-        write_ms[i] += w[item] * max(0.0, ms)  # a write cannot get faster from an index
+        write_ms[i] += w.get(item, 0.0) * max(0.0, ms)  # an index cannot speed up a write
     return solve.Problem(
         queries=reads,
         weights=w,

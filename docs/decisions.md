@@ -254,3 +254,15 @@ The site uses a dark developer-tool style (near-black background, one accent col
 The SPEC's four pages (Playground, Workload simulator, Results, How it works) get a landing page in front of them, by the user's choice: a hero, a small demo, headline numbers read from `results/`, and links into the pages.
 
 The site is meant to look like a real product, but it makes no claim it cannot back: no testimonials, customer logos, usage counts, pricing or email sign-up. Every number on it comes from a file in `results/` or from the precomputed export, measured numbers are labelled as measured and estimates as estimates, and the Results page shows where QueryDatabase loses (JOB).
+
+## 2027-01-01: API and worker
+
+`querydatabase serve` runs the API (`src/querydatabase/api/`) and `querydatabase worker` the job runner. Both modes serve only the preset databases and queries in the site export: requests name them by ID, the server looks the SQL up itself, and request bodies reject unknown fields, so no SQL text from a client reaches the database. `POST /workloads/optimize` uses the `WorkloadItem` contract and rejects items that carry `sql`.
+
+- Public mode: precomputed analysis, recommendations and measurements; benchmarks and jobs return 403. Live inference is off by default (`QD_LIVE_INFERENCE=1` turns it on) because one advisor call takes about 6 s of CPU; calls run one at a time.
+- Local mode adds live `EXPLAIN ANALYZE` of preset queries and queued benchmarks of any valid candidate for them.
+- The queue is a `jobs` table in the app database claimed with `FOR UPDATE SKIP LOCKED`; a job a dead worker left running is requeued when a worker starts. The worker also takes the sandbox benchmark lock, so a job and a CLI benchmark can never run at once.
+- Workload optimization runs greedy live on calibrated HypoPG estimates with the caller's weights, and returns them as predictions. It needs the sandbox and the local experiment state, so a deployment without them answers 503 and the site uses its precomputed grid.
+- POST requests are rate limited per client (30 a minute by default) in memory, which is enough for one API process.
+
+Custom SQL stays in the CLI (`analyze --sql`, `recommend --sql`) rather than the local-mode API. Accepting SQL over HTTP, even only locally, would need a second request path and UI kept apart from the public one; the CLI already covers custom schemas and queries.

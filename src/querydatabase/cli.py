@@ -921,5 +921,29 @@ def export_schema(
     typer.echo(f"wrote {out}")
 
 
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Interface to bind.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
+) -> None:
+    """Run the API. Settings: QD_MODE (public or local) and others in .env.example."""
+    import uvicorn
+
+    uvicorn.run("querydatabase.api.main:app_from_env", factory=True, host=host, port=port)
+
+
+@app.command()
+def worker(
+    once: Annotated[bool, typer.Option(help="Exit when the queue is empty.")] = False,
+    data_dir: Annotated[Path, typer.Option(help="Site data directory.")] = WEB_DATA,
+    seed: SeedOption = 2026,
+) -> None:
+    """Run queued benchmark jobs one at a time (local mode; benchmark: keep the machine idle)."""
+    from querydatabase.api.store import Store
+    from querydatabase.worker.main import work
+
+    work(Settings.from_env(), Store.load(data_dir), seed, once=once, log=typer.echo)
+
+
 if __name__ == "__main__":
     app()
