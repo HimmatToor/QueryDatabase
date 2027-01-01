@@ -7,7 +7,7 @@ outcomes; HypoPG estimates appear only as inputs.
 
 import json
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -224,13 +224,32 @@ def comparisons(scores: Mapping[str, Sequence[QueryScore]], seed: int) -> dict[s
     }
 
 
-def _summaries(scores: Sequence[QueryScore], seed: int) -> dict[str, Any]:
-    by_schema: dict[str, list[QueryScore]] = defaultdict(list)
+def dataset(schema: str) -> str:
+    """The dataset a schema belongs to: synthetic, job or stackexchange (SPEC section 10)."""
+    return "synthetic" if schema.startswith("syn_") else schema
+
+
+def _group(scores: Sequence[QueryScore], by: Callable[[str], str]) -> dict[str, list[QueryScore]]:
+    groups: dict[str, list[QueryScore]] = defaultdict(list)
     for s in scores:
-        by_schema[s.schema].append(s)
+        groups[by(s.schema)].append(s)
+    return dict(sorted(groups.items()))
+
+
+def comparisons_by_dataset(scores: Mapping[str, Sequence[QueryScore]], seed: int) -> dict[str, Any]:
+    grouped = {m: _group(rows, dataset) for m, rows in scores.items()}
+    names = sorted({name for groups in grouped.values() for name in groups})
+    return {
+        name: comparisons({m: groups.get(name, []) for m, groups in grouped.items()}, seed)
+        for name in names
+    }
+
+
+def _summaries(scores: Sequence[QueryScore], seed: int) -> dict[str, Any]:
     return {
         "all": summarize(scores, seed),
-        "by_schema": {name: summarize(rows, seed) for name, rows in sorted(by_schema.items())},
+        "by_dataset": {n: summarize(rows, seed) for n, rows in _group(scores, dataset).items()},
+        "by_schema": {n: summarize(rows, seed) for n, rows in _group(scores, str).items()},
     }
 
 
@@ -285,6 +304,7 @@ def build(
         "generators": generator_stats,
         "dexter": dexter_status(dexter_path(split, eval_dir)) if dexter_pick else "not run",
         "comparisons": comparisons(scores, seed),
+        "comparisons_by_dataset": comparisons_by_dataset(scores, seed),
         "tuning": {
             "objective": "0.5 * hit@1 + 0.5 * (1 - false-positive rate), on train",
             "hypopg": hypopg_tuning,
