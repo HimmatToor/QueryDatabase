@@ -1,0 +1,1290 @@
+{
+  "$defs": {
+    "AnalyzeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "precomputed",
+            "live"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/$defs/AnalyzedPlan"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/PlanFinding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "timed_out": {
+          "default": false,
+          "title": "Timed Out",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "plan",
+        "findings"
+      ],
+      "title": "AnalyzeResponse",
+      "type": "object"
+    },
+    "AnalyzedPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/PlanNode"
+        },
+        "analyzed": {
+          "title": "Analyzed",
+          "type": "boolean"
+        },
+        "execution_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Execution Ms"
+        },
+        "planning_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Planning Ms"
+        }
+      },
+      "required": [
+        "root",
+        "analyzed"
+      ],
+      "title": "AnalyzedPlan",
+      "type": "object"
+    },
+    "CandidateView": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "$ref": "#/$defs/IndexCandidate"
+        },
+        "ddl": {
+          "title": "Ddl",
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "rule",
+            "random",
+            "llm"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "proposed_by_llm": {
+          "title": "Proposed By Llm",
+          "type": "boolean"
+        },
+        "estimated_cost_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimated Cost Ratio"
+        },
+        "used_in_hypothetical_plan": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Used In Hypothetical Plan"
+        },
+        "ranker_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ranker Score"
+        },
+        "recommended_rank": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recommended Rank"
+        },
+        "measured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Measured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "index",
+        "ddl",
+        "origin",
+        "proposed_by_llm",
+        "estimated_cost_ratio",
+        "used_in_hypothetical_plan",
+        "ranker_score",
+        "recommended_rank",
+        "measured"
+      ],
+      "title": "CandidateView",
+      "type": "object"
+    },
+    "DatabaseView": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "dataset": {
+          "enum": [
+            "synthetic",
+            "job",
+            "stackexchange"
+          ],
+          "title": "Dataset",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attribution"
+        },
+        "tables": {
+          "items": {
+            "$ref": "#/$defs/TableView"
+          },
+          "title": "Tables",
+          "type": "array"
+        },
+        "queries": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Queries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "dataset",
+        "description",
+        "attribution",
+        "tables",
+        "queries"
+      ],
+      "title": "DatabaseView",
+      "type": "object"
+    },
+    "Databases": {
+      "items": {
+        "$ref": "#/$defs/DatabaseView"
+      },
+      "title": "Databases",
+      "type": "array"
+    },
+    "EstimateView": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "$ref": "#/$defs/IndexCandidate"
+        },
+        "estimated_cost_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimated Cost Ratio"
+        },
+        "used_in_hypothetical_plan": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Used In Hypothetical Plan"
+        }
+      },
+      "required": [
+        "index",
+        "estimated_cost_ratio",
+        "used_in_hypothetical_plan"
+      ],
+      "title": "EstimateView",
+      "type": "object"
+    },
+    "GridPoint": {
+      "additionalProperties": false,
+      "description": "Greedy's choice at one read share and storage budget: predicted, not measured.",
+      "properties": {
+        "read_share": {
+          "title": "Read Share",
+          "type": "number"
+        },
+        "budget_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Budget Bytes"
+        },
+        "set": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Set",
+          "type": "array"
+        },
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "predicted_net_ms": {
+          "title": "Predicted Net Ms",
+          "type": "number"
+        },
+        "predicted_read_saved_ms": {
+          "title": "Predicted Read Saved Ms",
+          "type": "number"
+        },
+        "predicted_write_added_ms": {
+          "title": "Predicted Write Added Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "read_share",
+        "budget_bytes",
+        "set",
+        "bytes",
+        "predicted_net_ms",
+        "predicted_read_saved_ms",
+        "predicted_write_added_ms"
+      ],
+      "title": "GridPoint",
+      "type": "object"
+    },
+    "Health": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "local"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "sandbox": {
+          "title": "Sandbox",
+          "type": "boolean"
+        },
+        "live_inference": {
+          "title": "Live Inference",
+          "type": "boolean"
+        },
+        "benchmarks": {
+          "title": "Benchmarks",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "mode",
+        "sandbox",
+        "live_inference",
+        "benchmarks"
+      ],
+      "title": "Health",
+      "type": "object"
+    },
+    "IndexCandidate": {
+      "additionalProperties": false,
+      "description": "A B-tree index proposal. DDL is only ever rendered from this model.",
+      "properties": {
+        "schema_name": {
+          "default": "public",
+          "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+          "title": "Schema Name",
+          "type": "string"
+        },
+        "table": {
+          "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+          "title": "Table",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "include": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "title": "Include",
+          "type": "array"
+        },
+        "source": {
+          "enum": [
+            "rule",
+            "llm",
+            "both"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table",
+        "columns",
+        "source"
+      ],
+      "title": "IndexCandidate",
+      "type": "object"
+    },
+    "JobCreated": {
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "title": "Job Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "title": "JobCreated",
+      "type": "object"
+    },
+    "JobView": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "done",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "request": {
+          "additionalProperties": true,
+          "title": "Request",
+          "type": "object"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Measured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "status",
+        "request",
+        "result",
+        "error"
+      ],
+      "title": "JobView",
+      "type": "object"
+    },
+    "Measured": {
+      "additionalProperties": false,
+      "description": "A measured single-index benchmark: medians, and the runs behind them.",
+      "properties": {
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "baseline_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Baseline Ms"
+        },
+        "candidate_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Candidate Ms"
+        },
+        "speedup": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Speedup"
+        },
+        "ci95": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci95"
+        },
+        "helpful": {
+          "title": "Helpful",
+          "type": "boolean"
+        },
+        "index_used": {
+          "title": "Index Used",
+          "type": "boolean"
+        },
+        "index_bytes": {
+          "title": "Index Bytes",
+          "type": "integer"
+        },
+        "build_ms": {
+          "title": "Build Ms",
+          "type": "number"
+        },
+        "baseline_runs": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Baseline Runs",
+          "type": "array"
+        },
+        "candidate_runs": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Candidate Runs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "baseline_ms",
+        "candidate_ms",
+        "speedup",
+        "ci95",
+        "helpful",
+        "index_used",
+        "index_bytes",
+        "build_ms",
+        "baseline_runs",
+        "candidate_runs"
+      ],
+      "title": "Measured",
+      "type": "object"
+    },
+    "OptimizeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "predicted",
+          "title": "Source",
+          "type": "string"
+        },
+        "set": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Set",
+          "type": "array"
+        },
+        "indexes": {
+          "items": {
+            "$ref": "#/$defs/IndexCandidate"
+          },
+          "title": "Indexes",
+          "type": "array"
+        },
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "predicted_net_ms": {
+          "title": "Predicted Net Ms",
+          "type": "number"
+        },
+        "predicted_read_saved_ms": {
+          "title": "Predicted Read Saved Ms",
+          "type": "number"
+        },
+        "predicted_write_added_ms": {
+          "title": "Predicted Write Added Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "set",
+        "indexes",
+        "bytes",
+        "predicted_net_ms",
+        "predicted_read_saved_ms",
+        "predicted_write_added_ms"
+      ],
+      "title": "OptimizeResponse",
+      "type": "object"
+    },
+    "PlanFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "seq_scan",
+            "row_misestimate",
+            "disk_sort",
+            "nested_loop_blowup",
+            "filter_after_scan"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "node_id": {
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "severity": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Severity",
+          "type": "number"
+        },
+        "evidence": {
+          "additionalProperties": true,
+          "title": "Evidence",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "node_id",
+        "severity",
+        "evidence"
+      ],
+      "title": "PlanFinding",
+      "type": "object"
+    },
+    "PlanNode": {
+      "additionalProperties": false,
+      "description": "One node of an EXPLAIN (FORMAT JSON) plan. Actual fields are None without ANALYZE.",
+      "properties": {
+        "node_id": {
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "node_type": {
+          "title": "Node Type",
+          "type": "string"
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relation"
+        },
+        "index_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Index Name"
+        },
+        "parent_relationship": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Relationship"
+        },
+        "plan_rows": {
+          "title": "Plan Rows",
+          "type": "number"
+        },
+        "total_cost": {
+          "title": "Total Cost",
+          "type": "number"
+        },
+        "actual_rows": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual Rows"
+        },
+        "actual_loops": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual Loops"
+        },
+        "inclusive_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inclusive Ms"
+        },
+        "exclusive_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exclusive Ms"
+        },
+        "rows_removed_by_filter": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows Removed By Filter"
+        },
+        "rows_removed_by_recheck": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows Removed By Recheck"
+        },
+        "details": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Details",
+          "type": "object"
+        },
+        "children": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PlanNode"
+          },
+          "title": "Children",
+          "type": "array"
+        }
+      },
+      "required": [
+        "node_id",
+        "node_type",
+        "plan_rows",
+        "total_cost"
+      ],
+      "title": "PlanNode",
+      "type": "object"
+    },
+    "QuerySet": {
+      "additionalProperties": false,
+      "properties": {
+        "database_id": {
+          "title": "Database Id",
+          "type": "string"
+        },
+        "queries": {
+          "items": {
+            "$ref": "#/$defs/QueryView"
+          },
+          "title": "Queries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "database_id",
+        "queries"
+      ],
+      "title": "QuerySet",
+      "type": "object"
+    },
+    "QueryView": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "database_id": {
+          "title": "Database Id",
+          "type": "string"
+        },
+        "sql": {
+          "title": "Sql",
+          "type": "string"
+        },
+        "shape": {
+          "title": "Shape",
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/$defs/AnalyzedPlan"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/PlanFinding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/CandidateView"
+          },
+          "title": "Candidates",
+          "type": "array"
+        },
+        "llm_output": {
+          "items": {
+            "$ref": "#/$defs/IndexCandidate"
+          },
+          "title": "Llm Output",
+          "type": "array"
+        },
+        "ranker_threshold": {
+          "title": "Ranker Threshold",
+          "type": "number"
+        },
+        "improvable": {
+          "title": "Improvable",
+          "type": "boolean"
+        },
+        "best_speedup": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Speedup"
+        },
+        "verdict": {
+          "enum": [
+            "hit",
+            "miss",
+            "no_index_needed",
+            "false_positive"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "database_id",
+        "sql",
+        "shape",
+        "plan",
+        "findings",
+        "candidates",
+        "llm_output",
+        "ranker_threshold",
+        "improvable",
+        "best_speedup",
+        "verdict"
+      ],
+      "title": "QueryView",
+      "type": "object"
+    },
+    "RecommendResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "precomputed",
+            "live"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "picks": {
+          "items": {
+            "$ref": "#/$defs/IndexCandidate"
+          },
+          "title": "Picks",
+          "type": "array"
+        },
+        "estimates": {
+          "items": {
+            "$ref": "#/$defs/EstimateView"
+          },
+          "title": "Estimates",
+          "type": "array"
+        },
+        "seconds": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seconds"
+        }
+      },
+      "required": [
+        "source",
+        "picks",
+        "estimates"
+      ],
+      "title": "RecommendResponse",
+      "type": "object"
+    },
+    "ReplayPoint": {
+      "additionalProperties": false,
+      "description": "One optimizer instance from results/phase6/*_workloads.json, measured by replay.",
+      "properties": {
+        "mix": {
+          "title": "Mix",
+          "type": "string"
+        },
+        "read_share": {
+          "title": "Read Share",
+          "type": "number"
+        },
+        "budget": {
+          "title": "Budget",
+          "type": "string"
+        },
+        "budget_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Budget Bytes"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "set": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Set",
+          "type": "array"
+        },
+        "predicted_net_ms": {
+          "title": "Predicted Net Ms",
+          "type": "number"
+        },
+        "measured_net_ms": {
+          "title": "Measured Net Ms",
+          "type": "number"
+        },
+        "measured_ci95": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Measured Ci95",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mix",
+        "read_share",
+        "budget",
+        "budget_bytes",
+        "method",
+        "set",
+        "predicted_net_ms",
+        "measured_net_ms",
+        "measured_ci95"
+      ],
+      "title": "ReplayPoint",
+      "type": "object"
+    },
+    "Results": {
+      "additionalProperties": false,
+      "description": "The evaluation, trimmed from results/phase6 files (see `sources`).",
+      "properties": {
+        "commit": {
+          "title": "Commit",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "data": {
+          "additionalProperties": true,
+          "title": "Data",
+          "type": "object"
+        }
+      },
+      "required": [
+        "commit",
+        "sources",
+        "data"
+      ],
+      "title": "Results",
+      "type": "object"
+    },
+    "TableView": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rows": {
+          "title": "Rows",
+          "type": "number"
+        },
+        "columns": {
+          "title": "Columns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "rows",
+        "columns"
+      ],
+      "title": "TableView",
+      "type": "object"
+    },
+    "WorkloadIndex": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "$ref": "#/$defs/IndexCandidate"
+        },
+        "ddl": {
+          "title": "Ddl",
+          "type": "string"
+        },
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index",
+        "ddl",
+        "bytes"
+      ],
+      "title": "WorkloadIndex",
+      "type": "object"
+    },
+    "WorkloadItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "read",
+            "write"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "sql": {
+          "title": "Sql",
+          "type": "string"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Table"
+        },
+        "baseline_ms": {
+          "title": "Baseline Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sql",
+        "table",
+        "baseline_ms"
+      ],
+      "title": "WorkloadItemView",
+      "type": "object"
+    },
+    "WorkloadView": {
+      "additionalProperties": false,
+      "properties": {
+        "database_id": {
+          "title": "Database Id",
+          "type": "string"
+        },
+        "split": {
+          "title": "Split",
+          "type": "string"
+        },
+        "reads": {
+          "items": {
+            "$ref": "#/$defs/WorkloadItemView"
+          },
+          "title": "Reads",
+          "type": "array"
+        },
+        "writes": {
+          "items": {
+            "$ref": "#/$defs/WorkloadItemView"
+          },
+          "title": "Writes",
+          "type": "array"
+        },
+        "indexes": {
+          "items": {
+            "$ref": "#/$defs/WorkloadIndex"
+          },
+          "title": "Indexes",
+          "type": "array"
+        },
+        "read_shares": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Read Shares",
+          "type": "array"
+        },
+        "budgets": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Budgets",
+          "type": "array"
+        },
+        "grid": {
+          "items": {
+            "$ref": "#/$defs/GridPoint"
+          },
+          "title": "Grid",
+          "type": "array"
+        },
+        "measured": {
+          "items": {
+            "$ref": "#/$defs/ReplayPoint"
+          },
+          "title": "Measured",
+          "type": "array"
+        }
+      },
+      "required": [
+        "database_id",
+        "split",
+        "reads",
+        "writes",
+        "indexes",
+        "read_shares",
+        "budgets",
+        "grid",
+        "measured"
+      ],
+      "title": "WorkloadView",
+      "type": "object"
+    }
+  }
+}

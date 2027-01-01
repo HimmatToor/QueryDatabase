@@ -119,6 +119,21 @@ def write(out: Path, split: str, seed: int, runner_dsn: str, log: Any = print) -
     log(f"wrote {out}")
 
 
-def schema(models: Sequence[type[BaseModel]] = (Databases, QuerySet, WorkloadView, Results)) -> str:
+def schema(models: Sequence[type[BaseModel]] = ()) -> str:
+    """JSON schema of the exported files and the API's response bodies."""
+    from querydatabase.api import schemas as api
+
+    models = models or (
+        Databases,
+        QuerySet,
+        WorkloadView,
+        Results,
+        api.Health,
+        api.AnalyzeResponse,
+        api.RecommendResponse,
+        api.JobCreated,
+        api.JobView,
+        api.OptimizeResponse,
+    )
     _, defs = models_json_schema([(m, "serialization") for m in models])
     return json.dumps(defs, indent=2) + "\n"
