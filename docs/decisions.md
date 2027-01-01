@@ -246,3 +246,11 @@ What the test split says, reported as it came out:
 - The workload optimizer result holds: on 36 test instances, greedy and exact have no verified losses, against 7 for first picks and 6 for greedy ignoring writes.
 
 The advisor stays frozen as tested. A rule that falls back to the ranker when the generator is out of its domain is an obvious next step, but choosing it now would be tuning on the test split, so it is left as future work.
+
+## 2027-01-01: Web app visual direction and landing page
+
+The site uses a dark developer-tool style (near-black background, one accent colour, monospace for SQL and numbers, dense tables), with a light mode. It is an original design, not modelled on any company's branding. The user chose it over a light editorial style and a gradient SaaS style.
+
+The SPEC's four pages (Playground, Workload simulator, Results, How it works) get a landing page in front of them, by the user's choice: a hero, a small demo, headline numbers read from `results/`, and links into the pages.
+
+The site is meant to look like a real product, but it makes no claim it cannot back: no testimonials, customer logos, usage counts, pricing or email sign-up. Every number on it comes from a file in `results/` or from the precomputed export, measured numbers are labelled as measured and estimates as estimates, and the Results page shows where QueryDatabase loses (JOB).
