@@ -88,7 +88,7 @@ def table_bytes(conn: psycopg.Connection, schema: str, table: str) -> int:
     return int(row[0]) if row else 0
 
 
-def _search_path(conn: psycopg.Connection, schema: str) -> None:
+def search_path(conn: psycopg.Connection, schema: str) -> None:
     conn.execute("SELECT set_config('search_path', %s, false)", (f"{schema}, public",))
 
 
@@ -177,7 +177,7 @@ def run(
     state = load_state(path)
     records = [r for r in data.load(split, labels_dir) if r["schema"] == schema]
     with psycopg.connect(ddl_dsn, autocommit=True) as conn, sandbox.benchmark_lock(conn):
-        _search_path(conn, schema)  # dataset queries name tables without a schema
+        search_path(conn, schema)  # dataset queries name tables without a schema
         env = environment(conn, schema)
         if "environment" not in state:
             state |= _setup(conn, records, split, schema, seed, labels_dir, eval_dir)
@@ -202,7 +202,7 @@ def run(
 
         if "solutions" not in state:
             with psycopg.connect(runner_dsn, autocommit=True) as runner_conn:
-                _search_path(runner_conn, schema)
+                search_path(runner_conn, schema)
                 state["solutions"] = _solve(runner_conn, state, exponent, seed)
             _save(path, state)
             log(f"{schema}: solved {len(state['solutions'])} instances")
@@ -282,21 +282,27 @@ def _write_passes(
             yield f"{table} {len(passes)}/{2 * len(indexes) + 1}"
 
 
-def _solve(
-    conn: psycopg.Connection, state: Mapping[str, Any], exponent: float, seed: int
-) -> list[dict[str, Any]]:
-    candidates = [IndexCandidate.model_validate(c) for c in state["candidates"]]
+def read_costs(
+    conn: psycopg.Connection, state: Mapping[str, Any], exponent: float
+) -> costs.SetCosts:
+    """Calibrated HypoPG read costs for the experiment's reads, from its baseline pass."""
     base_ms = {
         r["id"]: float(np.median(state["baseline"]["timings"][r["id"]])) for r in state["reads"]
     }
-    set_costs = costs.SetCosts(
+    return costs.SetCosts(
         conn,
         {r["id"]: r["sql"] for r in state["reads"]},
         {q: set(t) for q, t in state["read_tables"].items()},
-        candidates,
+        [IndexCandidate.model_validate(c) for c in state["candidates"]],
         base_ms,
         exponent,
     )
+
+
+def _solve(
+    conn: psycopg.Connection, state: Mapping[str, Any], exponent: float, seed: int
+) -> list[dict[str, Any]]:
+    set_costs = read_costs(conn, state, exponent)
     out = []
     for mix, share in MIXES.items():
         p = problem(state, set_costs, share)
