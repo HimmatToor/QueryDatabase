@@ -23,6 +23,8 @@ generator_app = typer.Typer(no_args_is_help=True, help="LLM candidate generator.
 app.add_typer(generator_app, name="generator")
 optimize_app = typer.Typer(no_args_is_help=True, help="Workload index-set optimizer.")
 app.add_typer(optimize_app, name="optimize")
+export_app = typer.Typer(no_args_is_help=True, help="Precomputed data for the static site.")
+app.add_typer(export_app, name="export")
 
 DATA_DIR = Path("data")
 RAW_DIR = DATA_DIR / "raw"  # third-party downloads; ignored by git
@@ -886,6 +888,61 @@ def optimize_report(
         )
     g = summary["greedy_vs_exact"]
     typer.echo(f"greedy = exact on {g['same_set']}/{g['instances']} instances")
+
+
+WEB_DATA = Path("web/public/data")
+WEB_SCHEMA = Path("web/src/data/schema.json")
+
+
+@export_app.command("web")
+def export_web(
+    split: Annotated[str, typer.Option(help="The split whose results the site shows.")] = "test",
+    out: Annotated[Path, typer.Option(help="Site data directory.")] = WEB_DATA,
+    seed: SeedOption = 2026,
+) -> None:
+    """Write the site's JSON from stored measurements and results (HypoPG only, no benchmark)."""
+    from querydatabase.export import write
+
+    try:
+        write.write(out, split, seed, Settings.from_env().sandbox_runner_dsn, log=typer.echo)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+@export_app.command("schema")
+def export_schema(
+    out: Annotated[Path, typer.Option(help="JSON schema path.")] = WEB_SCHEMA,
+) -> None:
+    """JSON schema of the exported data, for the web app's generated TypeScript types."""
+    from querydatabase.export import write
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(write.schema())
+    typer.echo(f"wrote {out}")
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Interface to bind.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
+) -> None:
+    """Run the API. Settings: QD_MODE (public or local) and others in .env.example."""
+    import uvicorn
+
+    uvicorn.run("querydatabase.api.main:app_from_env", factory=True, host=host, port=port)
+
+
+@app.command()
+def worker(
+    once: Annotated[bool, typer.Option(help="Exit when the queue is empty.")] = False,
+    data_dir: Annotated[Path, typer.Option(help="Site data directory.")] = WEB_DATA,
+    seed: SeedOption = 2026,
+) -> None:
+    """Run queued benchmark jobs one at a time (local mode; benchmark: keep the machine idle)."""
+    from querydatabase.api.store import Store
+    from querydatabase.worker.main import work
+
+    work(Settings.from_env(), Store.load(data_dir), seed, once=once, log=typer.echo)
 
 
 if __name__ == "__main__":
