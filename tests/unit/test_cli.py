@@ -8,6 +8,7 @@ from querydatabase import __version__
 from querydatabase.cli import app
 from querydatabase.config import Settings
 from querydatabase.contracts import Analysis
+from querydatabase.eval import data
 
 runner = CliRunner()
 
@@ -18,7 +19,8 @@ def test_version() -> None:
     assert result.output.strip() == __version__
 
 
-def test_eval_refuses_the_sealed_test_split() -> None:
+def test_eval_refuses_the_sealed_test_split(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(data, "TEST_SPLIT_OPEN", False)
     result = runner.invoke(app, ["eval", "--split", "test"])
     assert result.exit_code == 2 and "sealed" in result.output
 

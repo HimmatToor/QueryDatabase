@@ -1,0 +1,21 @@
+{
+  "source": "results/phase6/validation_report.json (gated_strict_finetuned_q4); docs/decisions.md",
+  "generator": {
+    "path": "models/finetuned-q4_k_m.gguf",
+    "sha256": "5eddb9467d38b2033a41329bc2a196eeff6af1b3c525d50d1bb5ca63f97ee548",
+    "predictions": "finetuned_q4"
+  },
+  "ranker": {
+    "path": "models/ranker.txt",
+    "sha256": "b08bffdcd9f36872dd063f08ecc981dfceefac4287da15838c560d0a7cb38b1d",
+    "threshold": 1.2840467886395024,
+    "params": {
+      "num_leaves": 7,
+      "n_estimators": 300,
+      "min_child_samples": 20,
+      "learning_rate": 0.05
+    }
+  },
+  "combination": "gated_strict",
+  "seed": 2026
+}

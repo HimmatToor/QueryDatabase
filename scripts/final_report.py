@@ -1,0 +1,200 @@
+"""Render results/phase6/final_report.md from the phase 6 result files. No number is typed here.
+
+uv run python scripts/final_report.py
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+RESULTS = Path(__file__).resolve().parents[1] / "results" / "phase6"
+OUT = RESULTS / "final_report.md"
+
+METHODS = [
+    ("advisor", "Advisor (frozen: ranker and fine-tuned generator must agree)"),
+    ("ranker", "Ranker only (no LLM)"),
+    ("generator_finetuned_q4", "Fine-tuned generator only (no ranker)"),
+    ("gated_strict_base_q4", "Advisor rule with the untuned generator"),
+    ("hypopg_cost_tuned", "HypoPG cost, threshold tuned on train"),
+    ("hypopg_cost", "HypoPG cost, default"),
+    ("dexter", "Dexter"),
+    ("rules_only", "Rule candidates, first pick"),
+    ("random_measured", "Random candidate"),
+    ("no_index", "Never recommend"),
+]
+COMPARISONS = [
+    ("advisor_minus_ranker", "Advisor - ranker only"),
+    ("advisor_minus_generator_finetuned_q4", "Advisor - generator only"),
+    ("advisor_minus_gated_strict_base_q4", "Advisor - same rule, untuned generator"),
+    ("advisor_minus_hypopg_cost_tuned", "Advisor - HypoPG tuned"),
+    ("advisor_minus_hypopg_cost", "Advisor - HypoPG default"),
+    ("advisor_minus_dexter", "Advisor - Dexter"),
+    ("advisor_minus_rules_only", "Advisor - rules only"),
+    ("generator_finetuned_q4_minus_generator_base_q4", "Generator: fine-tuned - untuned"),
+    ("ranker_minus_hypopg_cost_tuned", "Ranker - HypoPG tuned"),
+]
+WORKLOAD_METHODS = ["greedy", "exact", "first_picks", "greedy_ignoring_writes"]
+
+
+def load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((RESULTS / name).read_text())
+    return data
+
+
+def num(x: float | None, digits: int = 3) -> str:
+    return "-" if x is None else f"{x:.{digits}f}"
+
+
+def ci(m: dict[str, Any], signed: bool = False) -> str:
+    fmt = "{:+.3f}" if signed else "{:.3f}"
+    if m["value"] is None:
+        return "-"
+    low, high = m["ci95"]
+    return f"{fmt.format(m['value'])} [{fmt.format(low)}, {fmt.format(high)}]"
+
+
+def method_table(report: dict[str, Any], group: str | None) -> list[str]:
+    lines = [
+        "| Method | Balanced score | Hit@1 | False-positive rate |",
+        "|---|---|---|---|",
+    ]
+    for name, label in METHODS:
+        if name not in report["methods"]:
+            continue
+        s = report["methods"][name]
+        s = s["all"] if group is None else s["by_dataset"][group]
+        lines.append(
+            f"| {label} | {ci(s['balanced_score'])} | {ci(s['hit_at_1'])} | "
+            f"{ci(s['false_positive_rate'])} |"
+        )
+    return lines
+
+
+def comparison_table(report: dict[str, Any], groups: list[str]) -> list[str]:
+    lines = [
+        "| Balanced score difference | All | " + " | ".join(groups) + " |",
+        "|---" * (len(groups) + 2) + "|",
+    ]
+    for name, label in COMPARISONS:
+        if name not in report["comparisons"]:
+            continue
+        cells = [ci(report["comparisons"][name]["balanced_score"], True)]
+        cells += [
+            ci(report["comparisons_by_dataset"][g][name]["balanced_score"], True) for g in groups
+        ]
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    return lines
+
+
+def workload_table(w: dict[str, Any]) -> list[str]:
+    lines = [
+        "| Method | Verified gains | Verified losses | Empty sets |",
+        "|---|---|---|---|",
+    ]
+    for name in WORKLOAD_METHODS:
+        m = w["methods"][name]
+        lines.append(
+            f"| {name} | {m['verified_gain']}/{m['instances']} | "
+            f"{m['verified_loss']}/{m['instances']} | {m['empty_set']} |"
+        )
+    return lines
+
+
+def greedy_vs_exact(w: dict[str, Any]) -> str:
+    g = w["greedy_vs_exact"]
+    differ = [r for r in g["rows"] if not r["same_set"]]
+    exact_better = sum(r["set_objective_greedy_minus_exact"] < 0 for r in differ)
+    return (
+        f"Same set in {g['same_set']}/{g['instances']} instances; CP-SAT proved optimality "
+        f"in all: {g['exact_all_optimal']}. Where the sets differ, exact scores higher on "
+        f"greedy's own set objective in {exact_better}/{len(differ)}. Measured over "
+        f"predicted net saving: median {num(w['prediction']['median_measured_over_predicted'], 2)}"
+        f" over {w['prediction']['sets']} replayed sets."
+    )
+
+
+def main() -> None:
+    test, val = load("test_report.json"), load("validation_report.json")
+    test_w, val_w = load("test_workloads.json"), load("validation_workloads.json")
+    latency, calibration = load("latency.json")["summary"], load("calibration.json")
+    groups = sorted(test["methods"]["advisor"]["by_dataset"])
+    advisor_val = val["methods"]["advisor"]["all"]["balanced_score"]
+    advisor_test = test["methods"]["advisor"]["all"]["balanced_score"]
+    generators = test["generators"]
+
+    out = [
+        "# Final evaluation (phase 6)",
+        "",
+        "Generated by `scripts/final_report.py` from `results/phase6/*.json`. Intervals are "
+        "95% bootstrap intervals over queries (per-query results) or over runs plus the "
+        "pass-noise model (workload replay). The test split was run once, after the advisor "
+        "was frozen (git tag `advisor-freeze`).",
+        "",
+        "## Per-query recommendations, test split",
+        "",
+        f"{test['queries']} queries, budget {test['budget']} candidates per method. Balanced "
+        "score = mean of hit@1 on improvable queries and 1 - false-positive rate on "
+        "unimprovable ones.",
+        "",
+        *method_table(test, None),
+        "",
+    ]
+    for g in groups:
+        s = test["methods"]["advisor"]["by_dataset"][g]
+        out += [
+            f"### {g} ({s['queries']} queries, {s['improvable']} improvable)",
+            "",
+            *method_table(test, g),
+            "",
+        ]
+    out += [
+        "### Comparisons (paired bootstrap, same queries)",
+        "",
+        *comparison_table(test, groups),
+        "",
+        f"The advisor scored {ci(advisor_val)} on validation, where its combination rule was "
+        f"chosen, and {ci(advisor_test)} on test.",
+        "",
+        "## Workload optimizer",
+        "",
+        f"Read cost model: HypoPG cost ratio ^ {num(calibration['train']['exponent'])} (fitted "
+        f"on {calibration['train']['pairs']} train measurements; median absolute log error "
+        f"{num(calibration['validation']['median_abs_log_error'], 2)} on validation against "
+        f"{num(calibration['validation']['median_abs_log_error_uncalibrated'], 2)} "
+        "uncalibrated). A set is a verified gain or loss when its measured net-saving "
+        "interval excludes 0. Summed net savings are not reported: write-heavy replays are "
+        "too noisy for the sum to mean anything.",
+        "",
+    ]
+    for label, w in [("Validation", val_w), ("Test", test_w)]:
+        out += [
+            f"### {label}: {', '.join(w['schemas'])} ({w['methods']['greedy']['instances']} "
+            "instances)",
+            "",
+            *workload_table(w),
+            "",
+            greedy_vs_exact(w),
+            "",
+        ]
+    total = latency["seconds"]["total"]
+    generate = latency["seconds"]["generate"]
+    out += [
+        "## Latency and memory (CPU, machine idle)",
+        "",
+        f"Whole advisor over {latency['queries']} validation queries: p50 "
+        f"{num(total['p50'], 1)} s, p95 {num(total['p95'], 1)} s, of which generation p50 "
+        f"{num(generate['p50'], 1)} s, p95 {num(generate['p95'], 1)} s; peak RSS "
+        f"{num(latency['peak_rss_mb'] / 1024, 1)} GB (`latency.json`).",
+        "",
+        "Valid output rate on test: "
+        + ", ".join(f"{n} {num(g['valid_output_rate'])}" for n, g in sorted(generators.items()))
+        + ". The generator timings stored in `test_report.json` were not controlled for "
+        "background load; the idle run above is the latency to quote.",
+        "",
+    ]
+    OUT.write_text("\n".join(out))
+    print(f"wrote {OUT}")
+
+
+if __name__ == "__main__":
+    main()

@@ -188,3 +188,61 @@ DPO is not run: SFT already passes the gate, and the open question is how the ra
 ## 2026-12-31: Qwen3.5-2B comparison dropped; the generator stays at 1.5B
 
 SPEC section 15 item 4 is closed with Qwen2.5-Coder-1.5B-Instruct. The deferred Qwen3.5-2B comparison is dropped because the 1.5B model passed the decision gate by a wide margin, its Q4_K_M build already serves within 2 GB and 7.8 s p95 on CPU, and the remaining gap is in how the ranker uses its candidates, which a larger generator would not fix. SPEC section 3 is updated to match.
+
+## 2026-12-31: Phase 6 advisor: the ranker and the generator must agree
+
+Phase 5 showed the ranker barely uses generator candidates when it ranks them with rule candidates. Instead of retraining it (which needs out-of-fold generator predictions on train, about 10 GPU hours), the two are combined by a fixed rule. Two variants were declared in code before either was scored:
+
+- gated: recommend only when the ranker (over rule and generator candidates) would; the generator's picks go first and the ranker's fill the budget.
+- gated strict: as gated, but also recommend nothing when the generator answers "no index".
+
+The rule was to keep the variant with the higher balanced score on validation. From `results/phase6/validation_report.json`: gated strict with the fine-tuned Q4 generator scores 0.914 [0.888, 0.939], gated 0.871. Against the ranker alone the difference is +0.055 [0.030, 0.083]: the false-positive rate falls from 0.133 to 0.047 and hit@1 is 0.875 against 0.852 (+0.023, interval spans 0). Against the generator alone it is +0.056 [0.022, 0.091], trading hit@1 (0.875 against 0.938) for far fewer false positives (0.047 against 0.220). Requiring agreement works because the two models make different mistakes on unimprovable queries.
+
+This is a choice made on validation, among two variants and three generator files, so its validation score is optimistic; the single test-split run gives the unbiased number. The "without plan input" ablation is skipped by the user's choice: it needs a separately trained generator.
+
+## 2026-12-31: The advisor uses the labelling candidate pool, random variations included
+
+`recommend` now runs the whole advisor (`src/querydatabase/advisor.py`): rule candidates, 10 random valid variations over the query's referenced columns, and the generator's answer, all estimated with HypoPG, then ranked and combined by agreement. The frozen settings (model file hashes, ranker threshold, combination) are in `config/advisor.json`, and the advisor refuses model files whose hash differs.
+
+The random variations exist to keep labels from inheriting HypoPG's blind spots, but on validation 90 of the ranker's 252 first picks came from them, so leaving them out at serving time would serve a different method from the one evaluated. The advisor generates them with the same function, seeded from the query text so the same query gets the same advice. `recommend --rules-only` keeps the earlier estimates-only behaviour, which needs no model files.
+
+## 2026-12-31: Workload optimizer design
+
+`querydatabase optimize run` runs one experiment per schema (`src/querydatabase/optimizer/`), resumable after every pass:
+
+- Reads: a seeded sample of 20 labelled queries with a probe time of at most 2 s, so a replay pass takes minutes (labelled queries go up to 10 s). Candidates are the frozen advisor's picks for them.
+- Writes: generated from the catalog for every table that has a candidate: an INSERT copying up to 100 rows under new ids, an UPDATE of one seeded column on up to 100 rows, and a DELETE of up to 100 rows where no foreign key points at the table. They run as qp_ddl (qp_runner is read-only), never from user or model text, and each timed run is undone by a savepoint inside a pass that is rolled back. In PostgreSQL a DELETE leaves index cleanup to VACUUM, so its measured overhead should be near zero.
+- Write cost: per table, passes B, C1, B, C2, ... over its writes; an index's cost is its pass median minus the pooled baselines around it, floored at 0 in the objective (an index cannot make a write faster; negative values are noise).
+- Read cost: read_ms(q, S) = base_ms(q) * (HypoPG cost ratio with all of S) ^ b, with base_ms from the workload's measured baseline pass. b is fitted on train labelling measurements (`results/phase6/calibration.json`): b = 0.554 from 11,147 measurements, median absolute log error 0.48 on train and 0.46 on validation, against 0.64 and 0.65 with b = 1. HypoPG overstates savings: a cost ratio of 0.1 means a measured time ratio of about 0.28. The error is still a factor of about 1.6, which is why every chosen set is replayed.
+- Mixes: reads take 90%, 50% or 10% of the baseline workload's time; each read runs once per period and every write equally often. Mixing by execution counts made writes irrelevant (a read takes hundreds of ms, an index adds about 1 ms to a write batch). Budgets: one third and two thirds of the bytes greedy uses with no limit, and unlimited, so the budget always binds. A 4-query trial on syn_hotel (discarded) showed that fixed shares of table size did not: at 5% no candidate fit.
+- Methods: greedy on true set costs, CP-SAT on the facility-location model (one worker, fixed seed, 60 s limit; an index that changes nothing costs it a microsecond so it is never chosen), each query's first advisor pick within the budget, and greedy ignoring writes. All are scored by the same set objective and replayed.
+- Replay: B, S1, B, S2, B, ... over the whole workload; the measured net saving is the weighted difference of medians against the pooled baselines around each set, with a 95% interval from resampled runs plus the pass-noise model.
+
+Write passes change the sandbox in two ways that are not rolled back. A rolled-back INSERT still extends the table file and leaves dead rows, so each pass ends with `VACUUM (INDEX_CLEANUP ON)` on the written tables: it removes them and trims the table back (without INDEX_CLEANUP ON, VACUUM may skip index cleanup when there are few dead rows, and then cannot trim). B-tree indexes keep pages they grew into, though, so an experiment's resume check uses table sizes and index names, not index sizes. A smoke test of the write statements on `syn_hotel` changed its primary-key index sizes before this was understood, so `syn_hotel` no longer matches its labelling fingerprint; its validation measurements were already complete. For the test split, the per-query `eval --measure-missing` run (which checks the labelling fingerprint) therefore runs before the workload experiments.
+
+The same trial showed that when writes dominate, the replay can measure far more write cost than the separate write passes predict (one set: predicted -1.5 s, measured -21.7 s per period). A likely cause is cache pressure: in the replay the writes follow heavy reads, so index pages have been evicted. The replay is the measurement that counts; reports show predicted and measured side by side.
+
+## 2026-12-31: Validation workload results and advisor latency
+
+From `results/phase6/validation_workloads.json` (3 synthetic schemas x 3 mixes x 3 budgets = 27 instances; a set counts as a verified gain or loss when its measured 95% interval excludes 0):
+
+- Write awareness matters: greedy and exact have no verified losses (8 and 9 verified gains). Each query's first advisor pick has 2 verified losses and greedy ignoring writes has 4, all in write-heavy mixes.
+- Greedy and exact (CP-SAT, optimal on all 27) choose the same set in 15 instances. Where they differ, exact scores higher on greedy's own set objective in 11 of 12, despite optimizing the simpler facility-location model; measured differences go both ways and are within noise.
+- Measured over predicted net saving has median 0.80 across 104 replayed sets.
+- Write-heavy replays are very noisy (intervals around +/-10 s per period), so the summed measured net saving across instances is dominated by noise and is not a headline number; the verified counts are.
+
+`results/phase6/latency.json` (50 validation queries, machine idle): the whole advisor takes p50 5.8 s, p95 10.1 s on CPU, almost all of it generation (p50 5.2 s, p95 8.7 s); peak RSS 2.4 GB. Earlier runs, including the phase 5 generator latencies, were not always on an idle machine, so these are the latency numbers to report.
+
+## 2027-01-01: Test-split results
+
+The single test-split run (after tag `advisor-freeze`) is summarized in `results/phase6/final_report.md`, generated by `scripts/final_report.py` from the result files. After the run, the report gained per-dataset groupings (synthetic, job, stackexchange), which SPEC section 11 asks for; the report was rebuilt from the same stored measurements, and every number already in it came out identical. Nothing was tuned or re-measured.
+
+What the test split says, reported as it came out:
+
+- The advisor's validation advantage over the ranker alone did not hold. On test it scores 0.765 [0.734, 0.796] against the ranker's 0.786, a difference of -0.021 [-0.049, +0.007]; on validation the difference was +0.055. Requiring agreement still cuts false positives (0.136 against 0.210) but costs hit@1 (0.666 against 0.782).
+- The gap comes from the datasets unlike the training data. On the held-out synthetic schemas the advisor is ahead of the ranker (+0.023 [-0.011, +0.057]) and well ahead of HypoPG tuned (+0.089) and Dexter (+0.142). On Stack Exchange it is behind the ranker (-0.032 [-0.058, -0.010]). On JOB the fine-tuned generator does no better than the first rule candidate (both 0.125), so the gate vetoes most of the ranker's good picks (hit@1 0.219 against 0.656). The generator was trained on synthetic schemas only and does not generalize to JOB's schema and query shapes.
+- Fine-tuning helps wherever the generator is used: fine-tuned minus untuned generator +0.338 [+0.300, +0.380], and the advisor rule with the fine-tuned generator beats it with the untuned one by +0.152.
+- The ranker beats the tuned HypoPG threshold on test (+0.047 [+0.017, +0.076]), as it did on validation.
+- The workload optimizer result holds: on 36 test instances, greedy and exact have no verified losses, against 7 for first picks and 6 for greedy ignoring writes.
+
+The advisor stays frozen as tested. A rule that falls back to the ranker when the generator is out of its domain is an obvious next step, but choosing it now would be tuning on the test split, so it is left as future work.

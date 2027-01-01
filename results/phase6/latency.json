@@ -1,0 +1,757 @@
+{
+  "summary": {
+    "split": "validation",
+    "queries": 50,
+    "seconds": {
+      "probe": {
+        "p50": 0.14912020694464445,
+        "p95": 1.3682832780759782
+      },
+      "analyze": {
+        "p50": 0.22984661301597953,
+        "p95": 1.1275472029810771
+      },
+      "generate": {
+        "p50": 5.212342291022651,
+        "p95": 8.705555116990581
+      },
+      "estimate": {
+        "p50": 0.06823167798575014,
+        "p95": 0.10482787806540728
+      },
+      "rank": {
+        "p50": 0.0011731780832633376,
+        "p95": 0.0018621730851009488
+      },
+      "total": {
+        "p50": 5.791253986069933,
+        "p95": 10.077813618001528
+      }
+    },
+    "peak_rss_mb": 2431.99609375,
+    "threads": null,
+    "config": {
+      "source": "results/phase6/validation_report.json (gated_strict_finetuned_q4); docs/decisions.md",
+      "generator": {
+        "path": "models/finetuned-q4_k_m.gguf",
+        "sha256": "5eddb9467d38b2033a41329bc2a196eeff6af1b3c525d50d1bb5ca63f97ee548",
+        "predictions": "finetuned_q4"
+      },
+      "ranker": {
+        "path": "models/ranker.txt",
+        "sha256": "b08bffdcd9f36872dd063f08ecc981dfceefac4287da15838c560d0a7cb38b1d",
+        "threshold": 1.2840467886395024,
+        "params": {
+          "num_leaves": 7,
+          "n_estimators": 300,
+          "min_child_samples": 20,
+          "learning_rate": 0.05
+        }
+      },
+      "combination": "gated_strict",
+      "seed": 2026
+    }
+  },
+  "queries": [
+    {
+      "query_id": "syn_hotel-0079",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.044984153006225824,
+        "analyze": 0.24181504698935896,
+        "generate": 3.692969162017107,
+        "estimate": 0.05908150598406792,
+        "rank": 0.0023064810084179044,
+        "total": 4.041156349005178
+      },
+      "peak_rss_mb": 1885.7265625
+    },
+    {
+      "query_id": "syn_hr-0049",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.2571160430088639,
+        "analyze": 0.40142079803626984,
+        "generate": 7.886645906954072,
+        "estimate": 0.07010121503844857,
+        "rank": 0.0014017389621585608,
+        "total": 8.616685701999813
+      },
+      "peak_rss_mb": 1903.30078125
+    },
+    {
+      "query_id": "syn_hr-0158",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.1510313720209524,
+        "analyze": 0.18763631000183523,
+        "generate": 3.937913644942455,
+        "estimate": 0.0691819799831137,
+        "rank": 0.0009788920870050788,
+        "total": 4.346742199035361
+      },
+      "peak_rss_mb": 1903.30078125
+    },
+    {
+      "query_id": "syn_insurance-0000",
+      "picks": 2,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.1463558980030939,
+        "analyze": 0.2461409349925816,
+        "generate": 8.500577864935622,
+        "estimate": 0.066796655068174,
+        "rank": 0.0012267539277672768,
+        "total": 8.961098106927238
+      },
+      "peak_rss_mb": 1904.8671875
+    },
+    {
+      "query_id": "syn_insurance-0072",
+      "picks": 2,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 1.1176882950821891,
+        "analyze": 0.3817818498937413,
+        "generate": 5.205977327073924,
+        "estimate": 0.0678438829490915,
+        "rank": 0.001193756004795432,
+        "total": 6.774485111003742
+      },
+      "peak_rss_mb": 1988.55859375
+    },
+    {
+      "query_id": "syn_hotel-0067",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 5.390255102072842,
+        "analyze": 1.1275472029810771,
+        "generate": 3.1178650739602745,
+        "estimate": 0.061238758033141494,
+        "rank": 0.0014180110301822424,
+        "total": 9.698324148077518
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0148",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.25621206092182547,
+        "analyze": 0.13933543406892568,
+        "generate": 7.571502316975966,
+        "estimate": 0.0798121930565685,
+        "rank": 0.0012643689988180995,
+        "total": 8.048126374022104
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0047",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.017939548008143902,
+        "analyze": 0.18781819893047214,
+        "generate": 5.551362272002734,
+        "estimate": 0.0945466230623424,
+        "rank": 0.001538901007734239,
+        "total": 5.853205543011427
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0059",
+      "picks": 2,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.24760226404760033,
+        "analyze": 0.2846014410024509,
+        "generate": 5.21868078794796,
+        "estimate": 0.039543358027003706,
+        "rank": 0.0008261350449174643,
+        "total": 5.791253986069933
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0024",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.12892938300501555,
+        "analyze": 0.22984661301597953,
+        "generate": 4.293036794057116,
+        "estimate": 0.05444243096280843,
+        "rank": 0.0010885309893637896,
+        "total": 4.707343752030283
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0110",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.11841394298244268,
+        "analyze": 0.20650870306417346,
+        "generate": 6.7623906679218635,
+        "estimate": 0.08127640408929437,
+        "rank": 0.0011896119685843587,
+        "total": 7.169779330026358
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0159",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.027183594065718353,
+        "analyze": 0.1711936859646812,
+        "generate": 7.271525281947106,
+        "estimate": 0.08268609503284097,
+        "rank": 0.0011711260303854942,
+        "total": 7.553759783040732
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0033",
+      "picks": 2,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.02616784500423819,
+        "analyze": 0.1912950649857521,
+        "generate": 5.212342291022651,
+        "estimate": 0.03853204601909965,
+        "rank": 0.0010295190149918199,
+        "total": 5.469366766046733
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0019",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.2780442329822108,
+        "analyze": 0.3050996200181544,
+        "generate": 3.1044035819359124,
+        "estimate": 0.015293803066015244,
+        "rank": 0.0005790299037471414,
+        "total": 3.70342026790604
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0124",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.01529092900454998,
+        "analyze": 0.16855851002037525,
+        "generate": 5.084409878007136,
+        "estimate": 0.07472230994608253,
+        "rank": 0.0012956270948052406,
+        "total": 5.344277254072949
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0151",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.18809875706210732,
+        "analyze": 0.25741301593370736,
+        "generate": 5.633027711999603,
+        "estimate": 0.07606630609370768,
+        "rank": 0.001166206900961697,
+        "total": 6.155771997990087
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0147",
+      "picks": 2,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.02332315396051854,
+        "analyze": 0.1948854150250554,
+        "generate": 5.292997771059163,
+        "estimate": 0.05978320993017405,
+        "rank": 0.0011125339660793543,
+        "total": 5.57210208394099
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0151",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.2364896689541638,
+        "analyze": 0.1613054119516164,
+        "generate": 4.715491285081953,
+        "estimate": 0.0537818189477548,
+        "rank": 0.0010100960498675704,
+        "total": 5.168078280985355
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0137",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 1.3076213889289647,
+        "analyze": 0.4074125540209934,
+        "generate": 6.507067335071042,
+        "estimate": 0.06891375395935029,
+        "rank": 0.0010399329476058483,
+        "total": 8.292054964927956
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0149",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.6969035880174488,
+        "analyze": 0.5393740349682048,
+        "generate": 11.312748697004281,
+        "estimate": 0.12215288099832833,
+        "rank": 0.0018621730851009488,
+        "total": 12.673041374073364
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0040",
+      "picks": 2,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.1972989949863404,
+        "analyze": 0.2313037250423804,
+        "generate": 7.84793012496084,
+        "estimate": 0.07567277399357408,
+        "rank": 0.0013777690473943949,
+        "total": 8.353583388030529
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0122",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.074624058092013,
+        "analyze": 0.22461753489915282,
+        "generate": 5.866480941069312,
+        "estimate": 0.07783630595076829,
+        "rank": 0.001434348989278078,
+        "total": 6.244993189000525
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0159",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 1.4357394920662045,
+        "analyze": 1.364739378914237,
+        "generate": 7.199851910001598,
+        "estimate": 0.07571344706229866,
+        "rank": 0.00176938995718956,
+        "total": 10.077813618001528
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0001",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 1.3682832780759782,
+        "analyze": 0.9056948439683765,
+        "generate": 8.70837795897387,
+        "estimate": 0.10482787806540728,
+        "rank": 0.0013909819535911083,
+        "total": 11.088574941037223
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0055",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.2692541009746492,
+        "analyze": 0.34476069803349674,
+        "generate": 5.0163558919448406,
+        "estimate": 0.0710578850703314,
+        "rank": 0.0012399859260767698,
+        "total": 5.702668561949395
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0052",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.018244490027427673,
+        "analyze": 0.13673983688931912,
+        "generate": 4.721731150057167,
+        "estimate": 0.07032422500196844,
+        "rank": 0.0010324940085411072,
+        "total": 4.948072195984423
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0071",
+      "picks": 2,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 1.1987120179692283,
+        "analyze": 1.2532581629930064,
+        "generate": 7.122672030003741,
+        "estimate": 0.07900008501019329,
+        "rank": 0.0012426410103216767,
+        "total": 9.654884936986491
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0027",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.2922799229854718,
+        "analyze": 0.32366614998318255,
+        "generate": 4.499630738049746,
+        "estimate": 0.08508452703244984,
+        "rank": 0.0012241109507158399,
+        "total": 5.201885449001566
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0065",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.022688675904646516,
+        "analyze": 0.12280538200866431,
+        "generate": 5.523741684039123,
+        "estimate": 0.08090811595320702,
+        "rank": 0.0015115180285647511,
+        "total": 5.751655375934206
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0129",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.29295917809940875,
+        "analyze": 0.4203962539322674,
+        "generate": 2.9327150960452855,
+        "estimate": 0.032653258997015655,
+        "rank": 0.0007577219512313604,
+        "total": 3.6794815090252087
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0008",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.016562954057008028,
+        "analyze": 0.13958226994145662,
+        "generate": 3.390430946019478,
+        "estimate": 0.07369408896192908,
+        "rank": 0.0016585930716246367,
+        "total": 3.6219288520514965
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0098",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.05149426800198853,
+        "analyze": 0.21452802198473364,
+        "generate": 3.006234652013518,
+        "estimate": 0.039731382043100893,
+        "rank": 0.0009726559510454535,
+        "total": 3.3129609799943864
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0095",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.3899410249432549,
+        "analyze": 0.5011459280503914,
+        "generate": 4.936938698985614,
+        "estimate": 0.03653113101609051,
+        "rank": 0.0007657019887119532,
+        "total": 5.865322484984063
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0046",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.11101101792883128,
+        "analyze": 0.20953929203096777,
+        "generate": 5.102450967999175,
+        "estimate": 0.017628788016736507,
+        "rank": 0.0006141220219433308,
+        "total": 5.441244187997654
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0140",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.10622180392965674,
+        "analyze": 0.18815942702349275,
+        "generate": 4.8041389000136405,
+        "estimate": 0.03430546203162521,
+        "rank": 0.0009023479651659727,
+        "total": 5.133727940963581
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0098",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.07782162900548428,
+        "analyze": 0.2034628950059414,
+        "generate": 4.727922789985314,
+        "estimate": 0.020989971002563834,
+        "rank": 0.0005955029046162963,
+        "total": 5.03079278790392
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0002",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.1141394570004195,
+        "analyze": 0.2160796959651634,
+        "generate": 7.339269393938594,
+        "estimate": 0.10878168209455907,
+        "rank": 0.004767428967170417,
+        "total": 7.783037657965906
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0069",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.020449036033824086,
+        "analyze": 0.1784504899987951,
+        "generate": 2.775272996048443,
+        "estimate": 0.0771378530189395,
+        "rank": 0.0012441219296306372,
+        "total": 3.0525544970296323
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0073",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.29050737200304866,
+        "analyze": 0.19547445594798774,
+        "generate": 4.631322606001049,
+        "estimate": 0.04711103194858879,
+        "rank": 0.0011731780832633376,
+        "total": 5.165588643983938
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0085",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.137228523963131,
+        "analyze": 0.2315748929977417,
+        "generate": 5.04398245702032,
+        "estimate": 0.03435984603129327,
+        "rank": 0.0008031149627640843,
+        "total": 5.44794883497525
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0134",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.12099204701371491,
+        "analyze": 0.23839525203220546,
+        "generate": 5.048529407009482,
+        "estimate": 0.06823167798575014,
+        "rank": 0.0013836609432473779,
+        "total": 5.4775320449844
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0067",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.5571941450471058,
+        "analyze": 0.3145928110461682,
+        "generate": 7.439186616917141,
+        "estimate": 0.06304197304416448,
+        "rank": 0.001123543013818562,
+        "total": 8.375139089068398
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0050",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.016259238007478416,
+        "analyze": 0.12350015295669436,
+        "generate": 4.899906479055062,
+        "estimate": 0.05481543892528862,
+        "rank": 0.0010162410326302052,
+        "total": 5.0954975499771535
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0120",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.03514023590832949,
+        "analyze": 0.20773984002880752,
+        "generate": 7.036670990055427,
+        "estimate": 0.05817138392012566,
+        "rank": 0.0009292730828747153,
+        "total": 7.338651722995564
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0064",
+      "picks": 3,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.16216646099928766,
+        "analyze": 0.24188493902329355,
+        "generate": 4.674882903927937,
+        "estimate": 0.03883798304013908,
+        "rank": 0.0009645229438319802,
+        "total": 5.118736809934489
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hotel-0057",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.2308768320363015,
+        "analyze": 0.1969695669831708,
+        "generate": 3.607502245926298,
+        "estimate": 0.06022081500850618,
+        "rank": 0.001156828016974032,
+        "total": 4.096726287971251
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0025",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.01426726602949202,
+        "analyze": 0.1633301170077175,
+        "generate": 8.705555116990581,
+        "estimate": 0.09751825302373618,
+        "rank": 0.0016812109388411045,
+        "total": 8.982351963990368
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_insurance-0013",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.020866970997303724,
+        "analyze": 0.18260498100426048,
+        "generate": 6.470989656983875,
+        "estimate": 0.08801320695783943,
+        "rank": 0.0016744129825383425,
+        "total": 6.764149228925817
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0029",
+      "picks": 0,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.7287184399319813,
+        "analyze": 0.6753399410517886,
+        "generate": 7.750869637937285,
+        "estimate": 0.06804276502225548,
+        "rank": 0.0009895659750327468,
+        "total": 9.223960349918343
+      },
+      "peak_rss_mb": 2431.99609375
+    },
+    {
+      "query_id": "syn_hr-0133",
+      "picks": 1,
+      "generator_valid": true,
+      "seconds": {
+        "probe": 0.14912020694464445,
+        "analyze": 0.24490636005066335,
+        "generate": 7.019027320900932,
+        "estimate": 0.05843066005036235,
+        "rank": 0.0009930520318448544,
+        "total": 7.472477599978447
+      },
+      "peak_rss_mb": 2431.99609375
+    }
+  ]
+}

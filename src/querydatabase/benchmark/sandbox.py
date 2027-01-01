@@ -122,3 +122,39 @@ def candidate_pass(conn: psycopg.Connection, candidate: IndexCandidate) -> Itera
         _as_runner(conn)
         yield BuiltIndex(name=name, build_ms=build_ms, bytes=int(row[0]) if row else 0)
         raise psycopg.Rollback()
+
+
+@contextmanager
+def index_set_pass(
+    conn: psycopg.Connection, candidates: list[IndexCandidate]
+) -> Iterator[list[BuiltIndex]]:
+    """Build every index of a set, ANALYZE their tables, run the body as qp_ddl; always
+    rolled back. For workload passes, which mix reads (switch to qp_runner with
+    `as_runner`) and generated writes."""
+    with conn.transaction():
+        built = []
+        for candidate in candidates:
+            name = index_name(candidate)
+            started = time.perf_counter()
+            conn.execute(create_index(candidate))
+            build_ms = (time.perf_counter() - started) * 1000
+            row = conn.execute(
+                "SELECT pg_relation_size(%s::regclass)",
+                (sql.Identifier(candidate.schema_name, name).as_string(conn),),
+            ).fetchone()
+            built.append(BuiltIndex(name=name, build_ms=build_ms, bytes=int(row[0]) if row else 0))
+        for schema, table in sorted({(c.schema_name, c.table) for c in candidates}):
+            conn.execute(sql.SQL("ANALYZE {}").format(sql.Identifier(schema, table)))
+        conn.execute(
+            sql.SQL("SET LOCAL statement_timeout = {}").format(sql.Literal(STATEMENT_TIMEOUT_MS))
+        )
+        yield built
+        raise psycopg.Rollback()
+
+
+@contextmanager
+def as_runner(conn: psycopg.Connection) -> Iterator[None]:
+    """Inside a pass: run the body as qp_runner, then switch back to the session role."""
+    conn.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(RUNNER_ROLE)))
+    yield
+    conn.execute("RESET ROLE")  # skipped on error: the rollback resets the role anyway

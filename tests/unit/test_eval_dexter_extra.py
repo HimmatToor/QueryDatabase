@@ -43,7 +43,8 @@ def test_missing_skips_picks_measured_in_labelling_or_earlier_extra_runs(tmp_pat
     assert [c.columns for c in todo["q1"]] == [("c",)]
 
 
-def test_test_split_is_sealed(tmp_path: Path) -> None:
+def test_test_split_is_sealed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(data, "TEST_SPLIT_OPEN", False)
     manifest = tmp_path / "splits.json"
     manifest.write_text(json.dumps({"splits": {"x": "test", "y": "validation"}}))
     assert data.schemas("validation", manifest) == ["y"]
@@ -95,3 +96,45 @@ def test_comparisons_cover_only_methods_that_ran() -> None:
     found = report.comparisons(scores, seed=1)
     assert list(found) == ["pipeline_finetuned_q4_minus_ranker"]
     assert found["pipeline_finetuned_q4_minus_ranker"]["hit_at_1"]["value"] == -1.0
+
+
+def test_gated_puts_generator_picks_first_and_follows_the_ranker_on_silence() -> None:
+    from querydatabase.contracts import IndexCandidate
+    from querydatabase.eval import report
+
+    a, b = (IndexCandidate.model_validate(index(c)) for c in "ab")
+    a_llm = a.model_copy(update={"source": "llm"})
+
+    def ranker(record: dict[str, Any]) -> list[IndexCandidate]:
+        return [] if record["quiet"] else [a, b]
+
+    def generator(record: dict[str, Any]) -> list[IndexCandidate]:
+        return list(record["proposed"])
+
+    loose = report.gated(generator, ranker, strict=False)
+    strict = report.gated(generator, ranker, strict=True)
+    assert [c.columns for c in loose({"quiet": False, "proposed": [a_llm]})] == [("a",), ("b",)]
+    assert loose({"quiet": False, "proposed": [a_llm]})[0].source == "llm"
+    assert loose({"quiet": True, "proposed": [a_llm]}) == []
+    assert [c.columns for c in loose({"quiet": False, "proposed": []})] == [("a",), ("b",)]
+    assert strict({"quiet": False, "proposed": []}) == []
+
+
+def test_comparisons_by_dataset_pool_synthetic_schemas() -> None:
+    from querydatabase.contracts import IndexCandidate
+    from querydatabase.eval import metrics, report
+
+    hit = metrics.Outcome("ok", 3.0, True)
+    a = IndexCandidate.model_validate(index("a"))
+    rows = [("q1", "syn_x", [a]), ("q2", "syn_y", [a]), ("q3", "job", [])]
+    scores = {
+        "ranker": [metrics.score(q, s, p, {metrics.key(index("a")): hit}) for q, s, p in rows],
+        "pipeline_finetuned_q4": [
+            metrics.score(q, s, [], {metrics.key(index("a")): hit}) for q, s, _ in rows
+        ],
+    }
+    found = report.comparisons_by_dataset(scores, seed=1)
+    assert list(found) == ["job", "synthetic"]
+    synthetic = found["synthetic"]["pipeline_finetuned_q4_minus_ranker"]
+    assert synthetic["hit_at_1"]["value"] == -1.0
+    assert found["job"]["pipeline_finetuned_q4_minus_ranker"]["hit_at_1"]["value"] == 0.0

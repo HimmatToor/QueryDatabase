@@ -7,10 +7,13 @@ outcomes; HypoPG estimates appear only as inputs.
 
 import json
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+import lightgbm as lgb
+
+from querydatabase import advisor
 from querydatabase.contracts import IndexCandidate
 from querydatabase.datagen.label import read_records
 from querydatabase.eval import baselines, data, dexter, features, ranker
@@ -36,6 +39,19 @@ PAIRS = (
     ("generator_finetuned_q4", "ranker"),
     ("pipeline_finetuned_q4", "pipeline_base_q4"),
     ("pipeline_finetuned_q4", "ranker"),
+    ("gated_finetuned_q4", "ranker"),
+    ("gated_finetuned_q4", "generator_finetuned_q4"),
+    ("gated_strict_finetuned_q4", "gated_finetuned_q4"),
+    ("gated_strict_finetuned_q4", "ranker"),
+    ("gated_strict_finetuned_q4", "generator_finetuned_q4"),
+    # The frozen advisor (config/advisor.json): baselines and ablations.
+    ("advisor", "hypopg_cost_tuned"),
+    ("advisor", "hypopg_cost"),
+    ("advisor", "dexter"),
+    ("advisor", "rules_only"),
+    ("advisor", "ranker"),  # without the LLM
+    ("advisor", "generator_finetuned_q4"),  # without the ranker
+    ("advisor", "gated_strict_base_q4"),  # untuned generator in the same pipeline
 )
 
 
@@ -79,6 +95,43 @@ def pipeline_methods(
 
         methods[f"pipeline_{name}"] = pick
     return methods
+
+
+def gated(
+    generator: baselines.Method, pipeline: baselines.Method, strict: bool
+) -> baselines.Method:
+    def pick(record: dict[str, Any]) -> list[IndexCandidate]:
+        return ranker.agree(generator(record), pipeline(record), strict)
+
+    return pick
+
+
+def gated_methods(methods: Mapping[str, baselines.Method]) -> dict[str, baselines.Method]:
+    out = {}
+    for name in methods:
+        if not name.startswith("generator_"):
+            continue
+        model = name.removeprefix("generator_")
+        pipeline = methods.get(f"pipeline_{model}")
+        if pipeline is not None:
+            out[f"gated_{model}"] = gated(methods[name], pipeline, strict=False)
+            out[f"gated_strict_{model}"] = gated(methods[name], pipeline, strict=True)
+    return out
+
+
+def advisor_method(
+    split: str, eval_dir: Path, tables: ranker.Tables, config_path: Path = advisor.CONFIG_PATH
+) -> baselines.Method:
+    """The frozen advisor: config/advisor.json's ranker, threshold and generator answers."""
+    raw = json.loads(config_path.read_text())
+    config = advisor.Config.load(config_path)
+    if advisor.sha256(config.ranker_path) != config.ranker_sha256:
+        raise ValueError(f"{config.ranker_path} does not match config/advisor.json")
+    model = lgb.Booster(model_file=str(config.ranker_path))
+    name = raw["generator"]["predictions"]
+    generators, _ = generator_methods(split, eval_dir)
+    pipeline = pipeline_methods(split, eval_dir, model, config.threshold, tables)
+    return gated(generators[f"generator_{name}"], pipeline[f"pipeline_{name}"], config.strict)
 
 
 def extra_by_query(path: Path) -> dict[str, list[dict[str, Any]]]:
@@ -171,13 +224,32 @@ def comparisons(scores: Mapping[str, Sequence[QueryScore]], seed: int) -> dict[s
     }
 
 
-def _summaries(scores: Sequence[QueryScore], seed: int) -> dict[str, Any]:
-    by_schema: dict[str, list[QueryScore]] = defaultdict(list)
+def dataset(schema: str) -> str:
+    """The dataset a schema belongs to: synthetic, job or stackexchange (SPEC section 10)."""
+    return "synthetic" if schema.startswith("syn_") else schema
+
+
+def _group(scores: Sequence[QueryScore], by: Callable[[str], str]) -> dict[str, list[QueryScore]]:
+    groups: dict[str, list[QueryScore]] = defaultdict(list)
     for s in scores:
-        by_schema[s.schema].append(s)
+        groups[by(s.schema)].append(s)
+    return dict(sorted(groups.items()))
+
+
+def comparisons_by_dataset(scores: Mapping[str, Sequence[QueryScore]], seed: int) -> dict[str, Any]:
+    grouped = {m: _group(rows, dataset) for m, rows in scores.items()}
+    names = sorted({name for groups in grouped.values() for name in groups})
+    return {
+        name: comparisons({m: groups.get(name, []) for m, groups in grouped.items()}, seed)
+        for name in names
+    }
+
+
+def _summaries(scores: Sequence[QueryScore], seed: int) -> dict[str, Any]:
     return {
         "all": summarize(scores, seed),
-        "by_schema": {name: summarize(rows, seed) for name, rows in sorted(by_schema.items())},
+        "by_dataset": {n: summarize(rows, seed) for n, rows in _group(scores, dataset).items()},
+        "by_schema": {n: summarize(rows, seed) for n, rows in _group(scores, str).items()},
     }
 
 
@@ -212,6 +284,10 @@ def build(
     generators, generator_stats = generator_methods(split, eval_dir)
     methods |= generators
     methods |= pipeline_methods(split, eval_dir, model, best["threshold"], tables)
+    methods |= gated_methods(methods)
+    served = json.loads(advisor.CONFIG_PATH.read_text())["generator"]["predictions"]
+    if generator_path(split, served, eval_dir).exists():
+        methods["advisor"] = advisor_method(split, eval_dir, tables)
 
     picks = {name: {r["query_id"]: f(r) for r in records} for name, f in methods.items()}
     _write_picks(picks_path(split, eval_dir), records, picks)
@@ -228,6 +304,7 @@ def build(
         "generators": generator_stats,
         "dexter": dexter_status(dexter_path(split, eval_dir)) if dexter_pick else "not run",
         "comparisons": comparisons(scores, seed),
+        "comparisons_by_dataset": comparisons_by_dataset(scores, seed),
         "tuning": {
             "objective": "0.5 * hit@1 + 0.5 * (1 - false-positive rate), on train",
             "hypopg": hypopg_tuning,

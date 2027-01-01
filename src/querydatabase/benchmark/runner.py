@@ -35,7 +35,7 @@ class _CandidateRun:
     build_ms: float
 
 
-def _timed_runs(conn: psycopg.Connection, query: str) -> tuple[float, ...]:
+def timed_runs(conn: psycopg.Connection, query: str) -> tuple[float, ...]:
     """Warm-up runs are discarded. Raises QueryCanceled on statement timeout."""
     timings = []
     for run in range(WARMUP_RUNS + MEASURED_RUNS):
@@ -49,7 +49,7 @@ def _timed_runs(conn: psycopg.Connection, query: str) -> tuple[float, ...]:
 def _baseline(conn: psycopg.Connection, query: str) -> tuple[float, ...] | None:
     try:
         with sandbox.baseline_pass(conn):
-            return _timed_runs(conn, query)
+            return timed_runs(conn, query)
     except psycopg.errors.QueryCanceled:
         return None
 
@@ -62,7 +62,7 @@ def _candidate(conn: psycopg.Connection, query: str, candidate: IndexCandidate) 
             row = conn.execute(f"EXPLAIN (FORMAT JSON) {query}").fetchone()
             assert row is not None
             used = any(n.index_name == built.name for n in parse_plan(row[0]).root.walk())
-            timings = _timed_runs(conn, query)
+            timings = timed_runs(conn, query)
         return _CandidateRun(timings, used, built.bytes, built.build_ms)
     except psycopg.errors.QueryCanceled:
         if built is None:

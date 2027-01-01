@@ -1,4 +1,4 @@
-"""Labelled records for one split. The test split stays sealed until phase 6."""
+"""Labelled records for one split. The test split was sealed until phase 6."""
 
 from pathlib import Path
 from typing import Any
@@ -7,7 +7,7 @@ from querydatabase.datagen import splits
 from querydatabase.datagen.label import read_records
 
 LABELS_DIR = Path("data/labels")
-TEST_SPLIT_OPEN = False  # flipped in phase 6, never earlier (CLAUDE.md)
+TEST_SPLIT_OPEN = True  # opened in phase 6 after the advisor was frozen (config/advisor.json)
 
 
 def schemas(split: str, manifest: Path = splits.MANIFEST) -> list[str]:

@@ -1,0 +1,2923 @@
+{
+  "schemas": [
+    "syn_hotel",
+    "syn_hr",
+    "syn_insurance"
+  ],
+  "incomplete": [],
+  "settings": {
+    "reads": 20,
+    "max_read_ms": 2000.0,
+    "mixes": {
+      "read_heavy": 0.9,
+      "balanced": 0.5,
+      "write_heavy": 0.1
+    },
+    "budgets": {
+      "third": 0.3333333333333333,
+      "two_thirds": 0.6666666666666666,
+      "unlimited": null
+    },
+    "seed": 2026,
+    "noise_profile": true
+  },
+  "methods": {
+    "greedy": {
+      "instances": 27,
+      "measured_net_ms_total": -538.9082565568016,
+      "verified_gain": 8,
+      "verified_loss": 0,
+      "empty_set": 2
+    },
+    "exact": {
+      "instances": 27,
+      "measured_net_ms_total": -168.01922416170473,
+      "verified_gain": 9,
+      "verified_loss": 0,
+      "empty_set": 2
+    },
+    "first_picks": {
+      "instances": 27,
+      "measured_net_ms_total": -49735.71098203025,
+      "verified_gain": 9,
+      "verified_loss": 2,
+      "empty_set": 0
+    },
+    "greedy_ignoring_writes": {
+      "instances": 27,
+      "measured_net_ms_total": -50390.860927200716,
+      "verified_gain": 8,
+      "verified_loss": 4,
+      "empty_set": 0
+    }
+  },
+  "greedy_vs_exact": {
+    "instances": 27,
+    "same_set": 15,
+    "exact_all_optimal": true,
+    "rows": [
+      {
+        "schema": "syn_hotel",
+        "mix": "read_heavy",
+        "budget": "third",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -53.73288671482305,
+        "facility_exact_minus_greedy": 53.73288671482305,
+        "measured_greedy_minus_exact": -321.96477885827744
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "read_heavy",
+        "budget": "two_thirds",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -18.828583196932414,
+        "facility_exact_minus_greedy": 18.828583196932414,
+        "measured_greedy_minus_exact": -411.8972809426923
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "read_heavy",
+        "budget": "unlimited",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -4.845970480753294,
+        "facility_exact_minus_greedy": 4.845970480753294,
+        "measured_greedy_minus_exact": -21.781946463157965
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "balanced",
+        "budget": "third",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "balanced",
+        "budget": "two_thirds",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -25.853631402716474,
+        "facility_exact_minus_greedy": 25.853631402716474,
+        "measured_greedy_minus_exact": -754.2011561185791
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "balanced",
+        "budget": "unlimited",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -25.85363140271602,
+        "facility_exact_minus_greedy": 25.85363140271602,
+        "measured_greedy_minus_exact": 911.9915221983836
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "write_heavy",
+        "budget": "third",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "write_heavy",
+        "budget": "two_thirds",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_hotel",
+        "mix": "write_heavy",
+        "budget": "unlimited",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "read_heavy",
+        "budget": "third",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -83.29693873818775,
+        "facility_exact_minus_greedy": 83.29693873818775,
+        "measured_greedy_minus_exact": -67.2622052644906
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "read_heavy",
+        "budget": "two_thirds",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -28.573016606662236,
+        "facility_exact_minus_greedy": 28.573016606662236,
+        "measured_greedy_minus_exact": -82.789278604542
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "read_heavy",
+        "budget": "unlimited",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -4.055083517879893,
+        "facility_exact_minus_greedy": 4.055083517879893,
+        "measured_greedy_minus_exact": -21.36738780600001
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "balanced",
+        "budget": "third",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -13.85034787356389,
+        "facility_exact_minus_greedy": 13.85034787356389,
+        "measured_greedy_minus_exact": 175.8696075375367
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "balanced",
+        "budget": "two_thirds",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -31.646305463353997,
+        "facility_exact_minus_greedy": 31.646305463353997,
+        "measured_greedy_minus_exact": 150.29489086662198
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "balanced",
+        "budget": "unlimited",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": 12.741856665032344,
+        "facility_exact_minus_greedy": 2.945580612950664,
+        "measured_greedy_minus_exact": 70.54383078082594
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "write_heavy",
+        "budget": "third",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "write_heavy",
+        "budget": "two_thirds",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_hr",
+        "mix": "write_heavy",
+        "budget": "unlimited",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "read_heavy",
+        "budget": "third",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "read_heavy",
+        "budget": "two_thirds",
+        "same_set": false,
+        "set_objective_greedy_minus_exact": -167.0790992432813,
+        "facility_exact_minus_greedy": 167.0790992432813,
+        "measured_greedy_minus_exact": 1.675150279274419
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "read_heavy",
+        "budget": "unlimited",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "balanced",
+        "budget": "third",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "balanced",
+        "budget": "two_thirds",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "balanced",
+        "budget": "unlimited",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "write_heavy",
+        "budget": "third",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "write_heavy",
+        "budget": "two_thirds",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      },
+      {
+        "schema": "syn_insurance",
+        "mix": "write_heavy",
+        "budget": "unlimited",
+        "same_set": true,
+        "set_objective_greedy_minus_exact": 0.0,
+        "facility_exact_minus_greedy": 0.0,
+        "measured_greedy_minus_exact": 0.0
+      }
+    ]
+  },
+  "prediction": {
+    "sets": 104,
+    "median_measured_over_predicted": 0.7993272096905877
+  },
+  "instances": [
+    {
+      "schema": "syn_hotel",
+      "mix": "read_heavy",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            2,
+            5,
+            18
+          ],
+          "predicted_net_ms": 1883.7305114737326,
+          "predicted_read_saved_ms": 1903.5775964733002,
+          "facility_value_ms": 1883.7305114737326,
+          "bytes": 210272256,
+          "measured": {
+            "net_ms": 2166.356530128799,
+            "read_saved_ms": 2221.3425210793503,
+            "write_added_ms": 54.985990950551034,
+            "ci95": [
+              1921.8595884566969,
+              2359.573294317451
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            5,
+            10,
+            11,
+            14,
+            18,
+            20
+          ],
+          "predicted_net_ms": 1937.4633981885556,
+          "predicted_read_saved_ms": 2021.951746994496,
+          "facility_value_ms": 1937.4633981885556,
+          "bytes": 164478976,
+          "measured": {
+            "net_ms": 2488.3213089870765,
+            "read_saved_ms": 2597.850333841052,
+            "write_added_ms": 109.52902485397534,
+            "ci95": [
+              2259.3348655500486,
+              2703.481787211934
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            3,
+            6,
+            11,
+            12,
+            17,
+            20,
+            21
+          ],
+          "predicted_net_ms": 1608.6325606460966,
+          "predicted_read_saved_ms": 1825.415000168507,
+          "facility_value_ms": 1608.6325606460966,
+          "bytes": 183025664,
+          "measured": {
+            "net_ms": 2147.9582865133125,
+            "read_saved_ms": 2289.207892783452,
+            "write_added_ms": 141.24960627013957,
+            "ci95": [
+              1918.0647492209039,
+              2387.776553892342
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            4,
+            6,
+            10,
+            11,
+            12,
+            18,
+            20,
+            21
+          ],
+          "predicted_net_ms": 1745.6100907295215,
+          "predicted_read_saved_ms": 2040.7423059623113,
+          "facility_value_ms": 1745.6100907295215,
+          "bytes": 203636736,
+          "measured": {
+            "net_ms": 2187.7366441490303,
+            "read_saved_ms": 2386.5253445110284,
+            "write_added_ms": 198.7887003619982,
+            "ci95": [
+              1855.0747974066196,
+              2502.6180380328283
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "read_heavy",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            2,
+            5,
+            9,
+            11,
+            18
+          ],
+          "predicted_net_ms": 2102.896843164067,
+          "predicted_read_saved_ms": 2136.1001621558657,
+          "facility_value_ms": 2102.896843164067,
+          "bytes": 418242560,
+          "measured": {
+            "net_ms": 2346.796263671602,
+            "read_saved_ms": 2598.8377013709396,
+            "write_added_ms": 252.0414376993374,
+            "ci95": [
+              1976.1112669299562,
+              2593.202088740335
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5,
+            10,
+            11,
+            14,
+            18,
+            20
+          ],
+          "predicted_net_ms": 2121.7254263609993,
+          "predicted_read_saved_ms": 2206.2137751669397,
+          "facility_value_ms": 2121.7254263609993,
+          "bytes": 304660480,
+          "measured": {
+            "net_ms": 2758.6935446142943,
+            "read_saved_ms": 2931.6248255199753,
+            "write_added_ms": 172.93128090568104,
+            "ci95": [
+              2486.0633052709463,
+              2929.5334484137697
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            3,
+            6,
+            11,
+            12,
+            17,
+            20,
+            21
+          ],
+          "predicted_net_ms": 1792.8945888185403,
+          "predicted_read_saved_ms": 2009.6770283409508,
+          "facility_value_ms": 1792.8945888185403,
+          "bytes": 323207168,
+          "measured": {
+            "net_ms": 2257.449593612386,
+            "read_saved_ms": 2413.086486631073,
+            "write_added_ms": 155.63689301868712,
+            "ci95": [
+              2017.5679237378797,
+              2452.8133684575782
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            2,
+            4,
+            6,
+            10,
+            11,
+            12,
+            16,
+            17,
+            18,
+            20,
+            21
+          ],
+          "predicted_net_ms": 1890.9657982239657,
+          "predicted_read_saved_ms": 2225.081505826385,
+          "facility_value_ms": 1890.9657982239657,
+          "bytes": 412565504,
+          "measured": {
+            "net_ms": 2557.587610217208,
+            "read_saved_ms": 2779.102253727615,
+            "write_added_ms": 221.514643510407,
+            "ci95": [
+              2278.8540685860125,
+              2736.1427290306387
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "read_heavy",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            2,
+            5,
+            9,
+            11,
+            14,
+            15,
+            18
+          ],
+          "predicted_net_ms": 2146.316865124191,
+          "predicted_read_saved_ms": 2210.770556574649,
+          "facility_value_ms": 2146.316865124191,
+          "bytes": 634929152,
+          "measured": {
+            "net_ms": 2430.9594663280354,
+            "read_saved_ms": 2618.007703742478,
+            "write_added_ms": 187.04823741444244,
+            "ci95": [
+              2187.3522320574166,
+              2630.994776425062
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5,
+            9,
+            11,
+            14,
+            15,
+            18,
+            20
+          ],
+          "predicted_net_ms": 2151.162835604944,
+          "predicted_read_saved_ms": 2212.9905694401573,
+          "facility_value_ms": 2151.162835604944,
+          "bytes": 669122560,
+          "measured": {
+            "net_ms": 2452.7414127911934,
+            "read_saved_ms": 2717.325807083398,
+            "write_added_ms": 264.5843942922046,
+            "ci95": [
+              2215.195824816331,
+              2633.5213508324973
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            3,
+            6,
+            8,
+            11,
+            12,
+            15,
+            17,
+            20,
+            21
+          ],
+          "predicted_net_ms": 1929.6044835507937,
+          "predicted_read_saved_ms": 2219.072795424843,
+          "facility_value_ms": 1929.6044835507937,
+          "bytes": 764362752,
+          "measured": {
+            "net_ms": 2167.9505110871573,
+            "read_saved_ms": 2521.897156664636,
+            "write_added_ms": 353.9466455774785,
+            "ci95": [
+              1763.9200455306143,
+              2489.9115519204292
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            2,
+            4,
+            6,
+            10,
+            11,
+            12,
+            15,
+            17,
+            18,
+            20,
+            21
+          ],
+          "predicted_net_ms": 1905.536337106735,
+          "predicted_read_saved_ms": 2245.673484051773,
+          "facility_value_ms": 1905.536337106735,
+          "bytes": 572768256,
+          "measured": {
+            "net_ms": 2677.5226962860706,
+            "read_saved_ms": 2950.240914709866,
+            "write_added_ms": 272.71821842379524,
+            "ci95": [
+              2409.9667486314484,
+              2905.6377719317807
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "balanced",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            5,
+            18,
+            20
+          ],
+          "predicted_net_ms": 1566.545434707463,
+          "predicted_read_saved_ms": 1721.5355811663646,
+          "facility_value_ms": 1566.545434707463,
+          "bytes": 104284160,
+          "measured": {
+            "net_ms": 1630.839168925358,
+            "read_saved_ms": 2367.4741194117814,
+            "write_added_ms": 736.6349504864233,
+            "ci95": [
+              -326.17641569831426,
+              3205.201955611522
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            5,
+            18,
+            20
+          ],
+          "predicted_net_ms": 1566.545434707463,
+          "predicted_read_saved_ms": 1721.5355811663646,
+          "facility_value_ms": 1566.545434707463,
+          "bytes": 104284160,
+          "measured": {
+            "net_ms": 1630.839168925358,
+            "read_saved_ms": 2367.4741194117814,
+            "write_added_ms": 736.6349504864233,
+            "ci95": [
+              -326.17641569831426,
+              3205.201955611522
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            3,
+            6,
+            11,
+            17,
+            21
+          ],
+          "predicted_net_ms": 555.3170284272941,
+          "predicted_read_saved_ms": 1525.4134753138205,
+          "facility_value_ms": 555.3170284272941,
+          "bytes": 126902272,
+          "measured": {
+            "net_ms": 655.6993621352656,
+            "read_saved_ms": 1792.0694589265622,
+            "write_added_ms": 1136.3700967912966,
+            "ci95": [
+              -1186.275034020468,
+              2257.7957206125625
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            4,
+            6,
+            11,
+            12,
+            18,
+            21
+          ],
+          "predicted_net_ms": -621.7858856829105,
+          "predicted_read_saved_ms": 1586.0076182062437,
+          "facility_value_ms": -621.7858856829105,
+          "bytes": 136036352,
+          "measured": {
+            "net_ms": 507.964082773532,
+            "read_saved_ms": 1968.3946464792825,
+            "write_added_ms": 1460.4305637057505,
+            "ci95": [
+              -1496.7656673636884,
+              2087.796589056375
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "balanced",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            2,
+            5,
+            18
+          ],
+          "predicted_net_ms": 1724.9538314771903,
+          "predicted_read_saved_ms": 1903.5775964733002,
+          "facility_value_ms": 1724.9538314771903,
+          "bytes": 210272256,
+          "measured": {
+            "net_ms": 1726.468602524391,
+            "read_saved_ms": 2221.3425210793503,
+            "write_added_ms": 494.87391855495935,
+            "ci95": [
+              -357.9218170285506,
+              3231.853919215833
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5,
+            18,
+            20
+          ],
+          "predicted_net_ms": 1750.8074628799068,
+          "predicted_read_saved_ms": 1905.7976093388083,
+          "facility_value_ms": 1750.8074628799068,
+          "bytes": 244465664,
+          "measured": {
+            "net_ms": 2480.66975864297,
+            "read_saved_ms": 2418.3194030774757,
+            "write_added_ms": -62.350355565494134,
+            "ci95": [
+              603.5594628888393,
+              4081.03837445834
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            3,
+            6,
+            11,
+            17,
+            21
+          ],
+          "predicted_net_ms": 825.4051071762273,
+          "predicted_read_saved_ms": 1795.5015540627537,
+          "facility_value_ms": 825.4051071762273,
+          "bytes": 267083776,
+          "measured": {
+            "net_ms": 1288.307731241032,
+            "read_saved_ms": 1970.228663587477,
+            "write_added_ms": 681.9209323464452,
+            "ci95": [
+              -644.6921149106963,
+              2960.918590221584
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            2,
+            4,
+            6,
+            11,
+            12,
+            18
+          ],
+          "predicted_net_ms": 110.60042679975231,
+          "predicted_read_saved_ms": 2012.1135746077523,
+          "facility_value_ms": 110.60042679975231,
+          "bytes": 274776064,
+          "measured": {
+            "net_ms": 1932.028936099152,
+            "read_saved_ms": 2647.4433743278496,
+            "write_added_ms": 715.4144382286976,
+            "ci95": [
+              -126.81605304867969,
+              3603.7287959855908
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "balanced",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            2,
+            5,
+            9,
+            18
+          ],
+          "predicted_net_ms": 1920.1884416434764,
+          "predicted_read_saved_ms": 2098.8122066395863,
+          "facility_value_ms": 1920.1884416434764,
+          "bytes": 413401088,
+          "measured": {
+            "net_ms": 1855.3712726945357,
+            "read_saved_ms": 2741.6823135572486,
+            "write_added_ms": 886.3110408627128,
+            "ci95": [
+              -1138.7171804901068,
+              3313.640090607329
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5,
+            9,
+            18,
+            20
+          ],
+          "predicted_net_ms": 1946.0420730461924,
+          "predicted_read_saved_ms": 2101.032219505094,
+          "facility_value_ms": 1946.0420730461924,
+          "bytes": 447594496,
+          "measured": {
+            "net_ms": 943.3797504961522,
+            "read_saved_ms": 2826.51606365107,
+            "write_added_ms": 1883.1363131549178,
+            "ci95": [
+              -893.0268935642321,
+              2582.219644114776
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            3,
+            6,
+            8,
+            11,
+            12,
+            15,
+            17,
+            20,
+            21
+          ],
+          "predicted_net_ms": -386.14201144160234,
+          "predicted_read_saved_ms": 2219.072795424843,
+          "facility_value_ms": -386.14201144160234,
+          "bytes": 764362752,
+          "measured": {
+            "net_ms": -663.6226535326714,
+            "read_saved_ms": 2521.897156664636,
+            "write_added_ms": 3185.5198101973074,
+            "ci95": [
+              -2813.9831113929226,
+              1089.5689397353872
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            2,
+            4,
+            6,
+            10,
+            11,
+            12,
+            15,
+            17,
+            18,
+            20,
+            21
+          ],
+          "predicted_net_ms": -815.5608384535699,
+          "predicted_read_saved_ms": 2245.673484051773,
+          "facility_value_ms": -815.5608384535699,
+          "bytes": 572768256,
+          "measured": {
+            "net_ms": 495.7769488957083,
+            "read_saved_ms": 2950.240914709866,
+            "write_added_ms": 2454.4639658141577,
+            "ci95": [
+              -1648.7484717210687,
+              2163.027249411249
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "write_heavy",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            5,
+            18
+          ],
+          "predicted_net_ms": 755.5414490673164,
+          "predicted_read_saved_ms": 1475.8728085196924,
+          "facility_value_ms": 755.5414490673164,
+          "bytes": 70090752,
+          "measured": {
+            "net_ms": -1432.1156945438715,
+            "read_saved_ms": 1773.361433763057,
+            "write_added_ms": 3205.4771283069285,
+            "ci95": [
+              -18738.52705042823,
+              11485.531949359036
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            5,
+            18
+          ],
+          "predicted_net_ms": 755.5414490673164,
+          "predicted_read_saved_ms": 1475.8728085196924,
+          "facility_value_ms": 755.5414490673164,
+          "bytes": 70090752,
+          "measured": {
+            "net_ms": -1432.1156945438715,
+            "read_saved_ms": 1773.361433763057,
+            "write_added_ms": 3205.4771283069285,
+            "ci95": [
+              -18738.52705042823,
+              11485.531949359036
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            3,
+            6,
+            11,
+            17,
+            21
+          ],
+          "predicted_net_ms": -7205.454546664918,
+          "predicted_read_saved_ms": 1525.4134753138205,
+          "facility_value_ms": -7205.454546664918,
+          "bytes": 126902272,
+          "measured": {
+            "net_ms": -8435.261412195108,
+            "read_saved_ms": 1792.0694589265622,
+            "write_added_ms": 10227.33087112167,
+            "ci95": [
+              -25267.462928575882,
+              6017.433298279094
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            4,
+            6,
+            11,
+            12,
+            18,
+            21
+          ],
+          "predicted_net_ms": -18284.133916796145,
+          "predicted_read_saved_ms": 1586.0076182062437,
+          "facility_value_ms": -18284.133916796145,
+          "bytes": 136036352,
+          "measured": {
+            "net_ms": -11175.48042687247,
+            "read_saved_ms": 1968.3946464792825,
+            "write_added_ms": 13143.875073351752,
+            "ci95": [
+              -28961.83970762482,
+              2746.96950280069
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "write_heavy",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            5,
+            9,
+            18
+          ],
+          "predicted_net_ms": 1033.5788382285104,
+          "predicted_read_saved_ms": 1753.9101976808865,
+          "facility_value_ms": 1033.5788382285104,
+          "bytes": 273219584,
+          "measured": {
+            "net_ms": -5181.767567499976,
+            "read_saved_ms": 2165.530825557653,
+            "write_added_ms": 7347.298393057629,
+            "ci95": [
+              -22807.497204363222,
+              8573.665556381535
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            5,
+            9,
+            18
+          ],
+          "predicted_net_ms": 1033.5788382285104,
+          "predicted_read_saved_ms": 1753.9101976808865,
+          "facility_value_ms": 1033.5788382285104,
+          "bytes": 273219584,
+          "measured": {
+            "net_ms": -5181.767567499976,
+            "read_saved_ms": 2165.530825557653,
+            "write_added_ms": 7347.298393057629,
+            "ci95": [
+              -22807.497204363222,
+              8573.665556381535
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            3,
+            6,
+            11,
+            17,
+            21
+          ],
+          "predicted_net_ms": -6935.366467915985,
+          "predicted_read_saved_ms": 1795.5015540627537,
+          "facility_value_ms": -6935.366467915985,
+          "bytes": 267083776,
+          "measured": {
+            "net_ms": -4167.05972753053,
+            "read_saved_ms": 1970.228663587477,
+            "write_added_ms": 6137.288391118007,
+            "ci95": [
+              -21885.58464921928,
+              10876.424971831417
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            2,
+            4,
+            6,
+            11,
+            12,
+            18
+          ],
+          "predicted_net_ms": -15101.50475566425,
+          "predicted_read_saved_ms": 2012.1135746077523,
+          "facility_value_ms": -15101.50475566425,
+          "bytes": 274776064,
+          "measured": {
+            "net_ms": -3791.286569730428,
+            "read_saved_ms": 2647.4433743278496,
+            "write_added_ms": 6438.729944058277,
+            "ci95": [
+              -21946.644961781913,
+              11223.426773390167
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hotel",
+      "mix": "write_heavy",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            5,
+            9,
+            18
+          ],
+          "predicted_net_ms": 1220.8641379825353,
+          "predicted_read_saved_ms": 1941.1954974349114,
+          "facility_value_ms": 1220.8641379825353,
+          "bytes": 413401088,
+          "measured": {
+            "net_ms": -4548.915098546666,
+            "read_saved_ms": 2253.6143116885796,
+            "write_added_ms": 6802.529410235245,
+            "ci95": [
+              -22734.39186548011,
+              9011.137404586143
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5,
+            9,
+            18
+          ],
+          "predicted_net_ms": 1220.8641379825353,
+          "predicted_read_saved_ms": 1941.1954974349114,
+          "facility_value_ms": 1220.8641379825353,
+          "bytes": 413401088,
+          "measured": {
+            "net_ms": -4548.915098546666,
+            "read_saved_ms": 2253.6143116885796,
+            "write_added_ms": 6802.529410235245,
+            "ci95": [
+              -22734.39186548011,
+              9011.137404586143
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            3,
+            6,
+            8,
+            11,
+            12,
+            15,
+            17,
+            20,
+            21
+          ],
+          "predicted_net_ms": -21227.860466373168,
+          "predicted_read_saved_ms": 2219.072795424843,
+          "facility_value_ms": -21227.860466373168,
+          "bytes": 764362752,
+          "measured": {
+            "net_ms": -26147.781135111134,
+            "read_saved_ms": 2521.897156664636,
+            "write_added_ms": 28669.67829177577,
+            "ci95": [
+              -44893.348661811106,
+              -10288.882558270669
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            2,
+            4,
+            6,
+            10,
+            11,
+            12,
+            15,
+            17,
+            18,
+            20,
+            21
+          ],
+          "predicted_net_ms": -25305.435418496316,
+          "predicted_read_saved_ms": 2245.673484051773,
+          "facility_value_ms": -25305.435418496316,
+          "bytes": 572768256,
+          "measured": {
+            "net_ms": -19139.934777617553,
+            "read_saved_ms": 2950.240914709866,
+            "write_added_ms": 22090.17569232742,
+            "ci95": [
+              -38201.60591760422,
+              -4158.300759612857
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "read_heavy",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            19,
+            22,
+            30
+          ],
+          "predicted_net_ms": 317.4067265279399,
+          "predicted_read_saved_ms": 343.3286267466222,
+          "facility_value_ms": 317.4067265279399,
+          "bytes": 64823296,
+          "measured": {
+            "net_ms": 356.80921793898636,
+            "read_saved_ms": 381.0592967784032,
+            "write_added_ms": 24.250078839416854,
+            "ci95": [
+              260.7942412346188,
+              427.89559234657065
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            2,
+            9,
+            15,
+            19,
+            28,
+            30
+          ],
+          "predicted_net_ms": 400.70366526612764,
+          "predicted_read_saved_ms": 442.410055141246,
+          "facility_value_ms": 400.70366526612764,
+          "bytes": 65028096,
+          "measured": {
+            "net_ms": 424.07142320347697,
+            "read_saved_ms": 476.4790821936913,
+            "write_added_ms": 52.4076589902143,
+            "ci95": [
+              313.0638887189475,
+              505.0688978679506
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            19,
+            20,
+            23
+          ],
+          "predicted_net_ms": 229.48599142716557,
+          "predicted_read_saved_ms": 255.22055319119133,
+          "facility_value_ms": 229.48599142716557,
+          "bytes": 63266816,
+          "measured": {
+            "net_ms": 324.66270767859976,
+            "read_saved_ms": 327.8342286357656,
+            "write_added_ms": 3.171520957165857,
+            "ci95": [
+              214.20261738075095,
+              389.81338051172565
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            19,
+            22,
+            30
+          ],
+          "predicted_net_ms": 305.1929937977044,
+          "predicted_read_saved_ms": 343.3480322076726,
+          "facility_value_ms": 305.1929937977044,
+          "bytes": 64823296,
+          "measured": {
+            "net_ms": 403.04908335389655,
+            "read_saved_ms": 424.8964106081985,
+            "write_added_ms": 21.84732725430193,
+            "ci95": [
+              316.5053535948297,
+              484.5088082597819
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "read_heavy",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            2,
+            7,
+            9,
+            19,
+            21,
+            28,
+            30
+          ],
+          "predicted_net_ms": 480.1831298335634,
+          "predicted_read_saved_ms": 517.666885119527,
+          "facility_value_ms": 480.1831298335634,
+          "bytes": 128090112,
+          "measured": {
+            "net_ms": 489.0571898375663,
+            "read_saved_ms": 552.6503274450079,
+            "write_added_ms": 63.59313760744159,
+            "ci95": [
+              367.2765903890214,
+              560.3542032516434
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            2,
+            7,
+            9,
+            16,
+            19,
+            22,
+            28,
+            29
+          ],
+          "predicted_net_ms": 508.7561464402256,
+          "predicted_read_saved_ms": 549.9804312880084,
+          "facility_value_ms": 508.7561464402256,
+          "bytes": 124952576,
+          "measured": {
+            "net_ms": 571.8464684421083,
+            "read_saved_ms": 637.0777321862988,
+            "write_added_ms": 65.2312637441905,
+            "ci95": [
+              450.2562639571487,
+              640.3224091910448
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            2,
+            13,
+            16,
+            19,
+            20,
+            23,
+            26,
+            29
+          ],
+          "predicted_net_ms": 418.53204487710707,
+          "predicted_read_saved_ms": 486.31362763429667,
+          "facility_value_ms": 418.53204487710707,
+          "bytes": 129703936,
+          "measured": {
+            "net_ms": 472.38432185187696,
+            "read_saved_ms": 538.0381192080677,
+            "write_added_ms": 65.65379735619072,
+            "ci95": [
+              341.67291757436584,
+              537.629499126255
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            4,
+            8,
+            13,
+            19,
+            21,
+            26,
+            30
+          ],
+          "predicted_net_ms": 440.5714010061324,
+          "predicted_read_saved_ms": 525.4551814459592,
+          "facility_value_ms": 440.5714010061324,
+          "bytes": 132005888,
+          "measured": {
+            "net_ms": 509.7330466634405,
+            "read_saved_ms": 582.7555779833347,
+            "write_added_ms": 73.02253131989413,
+            "ci95": [
+              425.7659481800692,
+              595.8229103909231
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "read_heavy",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            2,
+            6,
+            7,
+            9,
+            12,
+            16,
+            19,
+            21,
+            28,
+            30
+          ],
+          "predicted_net_ms": 528.5347032871805,
+          "predicted_read_saved_ms": 584.3418770683195,
+          "facility_value_ms": 528.5347032871805,
+          "bytes": 198991872,
+          "measured": {
+            "net_ms": 566.015233277348,
+            "read_saved_ms": 659.340915735811,
+            "write_added_ms": 93.32568245846305,
+            "ci95": [
+              443.53038907448075,
+              639.174574114416
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            2,
+            6,
+            7,
+            9,
+            12,
+            16,
+            19,
+            21,
+            28,
+            29
+          ],
+          "predicted_net_ms": 532.5897868050604,
+          "predicted_read_saved_ms": 584.3418770683195,
+          "facility_value_ms": 532.5897868050604,
+          "bytes": 194330624,
+          "measured": {
+            "net_ms": 587.382621083348,
+            "read_saved_ms": 681.8686666083522,
+            "write_added_ms": 94.48604552500417,
+            "ci95": [
+              480.2701192916607,
+              652.8401844010641
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            2,
+            4,
+            7,
+            10,
+            13,
+            16,
+            19,
+            20,
+            23,
+            26,
+            29
+          ],
+          "predicted_net_ms": 422.44611699119923,
+          "predicted_read_saved_ms": 521.1630831792942,
+          "facility_value_ms": 422.44611699119923,
+          "bytes": 187072512,
+          "measured": {
+            "net_ms": 577.3899825095277,
+            "read_saved_ms": 687.3264819732867,
+            "write_added_ms": 109.93649946375893,
+            "ci95": [
+              487.61486121937077,
+              676.4713374283955
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            2,
+            4,
+            8,
+            11,
+            14,
+            17,
+            19,
+            21,
+            23,
+            26,
+            30
+          ],
+          "predicted_net_ms": 460.7365194645257,
+          "predicted_read_saved_ms": 588.9010993949103,
+          "facility_value_ms": 460.7365194645257,
+          "bytes": 211140608,
+          "measured": {
+            "net_ms": 536.9609031633064,
+            "read_saved_ms": 654.8160488600843,
+            "write_added_ms": 117.85514569677788,
+            "ci95": [
+              431.4882057424881,
+              622.5151484347915
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "balanced",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            2,
+            12,
+            28
+          ],
+          "predicted_net_ms": 179.26595779720307,
+          "predicted_read_saved_ms": 260.3454046644996,
+          "facility_value_ms": 179.26595779720307,
+          "bytes": 44122112,
+          "measured": {
+            "net_ms": 61.250907680255466,
+            "read_saved_ms": 263.9094842597842,
+            "write_added_ms": 202.65857657952876,
+            "ci95": [
+              -602.450666605863,
+              554.0986126967488
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            22,
+            23,
+            28
+          ],
+          "predicted_net_ms": 193.11630567076696,
+          "predicted_read_saved_ms": 288.5653866461111,
+          "facility_value_ms": 193.11630567076696,
+          "bytes": 44220416,
+          "measured": {
+            "net_ms": -114.61869985728123,
+            "read_saved_ms": 300.9360593277961,
+            "write_added_ms": 415.55475918507733,
+            "ci95": [
+              -740.212837853021,
+              378.7946322978591
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            2,
+            19,
+            23,
+            29
+          ],
+          "predicted_net_ms": 73.14531169085811,
+          "predicted_read_saved_ms": 306.35212282309124,
+          "facility_value_ms": 73.14531169085811,
+          "bytes": 44285952,
+          "measured": {
+            "net_ms": 71.69669009863918,
+            "read_saved_ms": 336.1288452288136,
+            "write_added_ms": 264.4321551301744,
+            "ci95": [
+              -505.26436892977733,
+              565.5506997769986
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            8,
+            30
+          ],
+          "predicted_net_ms": -52.289863855130704,
+          "predicted_read_saved_ms": 289.2592467863173,
+          "facility_value_ms": -52.289863855130704,
+          "bytes": 44310528,
+          "measured": {
+            "net_ms": 78.99775546427855,
+            "read_saved_ms": 318.80682660266757,
+            "write_added_ms": 239.80907113838902,
+            "ci95": [
+              -510.5914307996778,
+              653.9319453296755
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "balanced",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            12,
+            21,
+            28
+          ],
+          "predicted_net_ms": 229.68286840916585,
+          "predicted_read_saved_ms": 289.26161511994,
+          "facility_value_ms": 229.68286840916585,
+          "bytes": 87433216,
+          "measured": {
+            "net_ms": -73.56078140202175,
+            "read_saved_ms": 266.1907270667143,
+            "write_added_ms": 339.75150846873606,
+            "ci95": [
+              -646.8480062477256,
+              460.02018915100217
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            2,
+            7,
+            21,
+            23,
+            28
+          ],
+          "predicted_net_ms": 261.32917387251985,
+          "predicted_read_saved_ms": 369.7422333910194,
+          "facility_value_ms": 261.32917387251985,
+          "bytes": 88686592,
+          "measured": {
+            "net_ms": -223.85567226864373,
+            "read_saved_ms": 473.42217387631536,
+            "write_added_ms": 697.2778461449591,
+            "ci95": [
+              -852.9355372215599,
+              248.03843444411245
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            19,
+            20,
+            23,
+            29
+          ],
+          "predicted_net_ms": 18.81237758866257,
+          "predicted_read_saved_ms": 335.2671851389008,
+          "facility_value_ms": 18.81237758866257,
+          "bytes": 87646208,
+          "measured": {
+            "net_ms": 294.5587389532693,
+            "read_saved_ms": 410.89712700340897,
+            "write_added_ms": 116.33838805013966,
+            "ci95": [
+              -333.8784670785899,
+              792.6971338880411
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            19,
+            21,
+            30
+          ],
+          "predicted_net_ms": 23.961170464956922,
+          "predicted_read_saved_ms": 343.4916655646318,
+          "facility_value_ms": 23.961170464956922,
+          "bytes": 85729280,
+          "measured": {
+            "net_ms": 70.84759653474146,
+            "read_saved_ms": 350.9636811213568,
+            "write_added_ms": 280.11608458661533,
+            "ci95": [
+              -591.0546360335985,
+              569.5452601943524
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "balanced",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            2,
+            7,
+            12,
+            16,
+            21,
+            28
+          ],
+          "predicted_net_ms": 286.6291093289526,
+          "predicted_read_saved_ms": 429.3323523001736,
+          "facility_value_ms": 270.9416720509696,
+          "bytes": 133423104,
+          "measured": {
+            "net_ms": 17.97110603615397,
+            "read_saved_ms": 560.0547480280511,
+            "write_added_ms": 542.0836419918971,
+            "ci95": [
+              -737.7589694622874,
+              499.4367093023605
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            2,
+            7,
+            12,
+            21,
+            28
+          ],
+          "predicted_net_ms": 273.88725266392026,
+          "predicted_read_saved_ms": 370.2948285078891,
+          "facility_value_ms": 273.88725266392026,
+          "bytes": 110993408,
+          "measured": {
+            "net_ms": -52.57272474467197,
+            "read_saved_ms": 458.088546525687,
+            "write_added_ms": 510.66127127035895,
+            "ci95": [
+              -644.787615536582,
+              462.1844155750246
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            2,
+            4,
+            7,
+            10,
+            13,
+            16,
+            19,
+            20,
+            23,
+            26,
+            29
+          ],
+          "predicted_net_ms": -367.28961251356077,
+          "predicted_read_saved_ms": 521.1630831792942,
+          "facility_value_ms": -367.28961251356077,
+          "bytes": 187072512,
+          "measured": {
+            "net_ms": -302.10201320054375,
+            "read_saved_ms": 687.3264819732867,
+            "write_added_ms": 989.4284951738305,
+            "ci95": [
+              -1011.6673962483368,
+              226.30144805203784
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            2,
+            4,
+            8,
+            11,
+            14,
+            17,
+            19,
+            21,
+            23,
+            26,
+            30
+          ],
+          "predicted_net_ms": -564.5801199785512,
+          "predicted_read_saved_ms": 588.9010993949103,
+          "facility_value_ms": -564.5801199785512,
+          "bytes": 211140608,
+          "measured": {
+            "net_ms": -405.8802624109169,
+            "read_saved_ms": 654.8160488600843,
+            "write_added_ms": 1060.6963112710012,
+            "ci95": [
+              -1048.0586801581874,
+              137.14504444116716
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "write_heavy",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [],
+          "predicted_net_ms": 0.0,
+          "predicted_read_saved_ms": 0.0,
+          "facility_value_ms": 0.0,
+          "bytes": 0,
+          "measured": {
+            "net_ms": 0.0,
+            "read_saved_ms": 0.0,
+            "write_added_ms": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "exact": {
+          "set": [],
+          "predicted_net_ms": 0.0,
+          "predicted_read_saved_ms": 0.0,
+          "facility_value_ms": 0.0,
+          "bytes": 0,
+          "measured": {
+            "net_ms": 0.0,
+            "read_saved_ms": 0.0,
+            "write_added_ms": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            19,
+            23
+          ],
+          "predicted_net_ms": -999.2257610432194,
+          "predicted_read_saved_ms": 231.20592564824156,
+          "facility_value_ms": -999.2257610432194,
+          "bytes": 15081472,
+          "measured": {
+            "net_ms": -2990.2172492164655,
+            "read_saved_ms": 349.4424886885099,
+            "write_added_ms": 3339.6597379049754,
+            "ci95": [
+              -8427.830114203853,
+              1467.8942777523193
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            19,
+            24
+          ],
+          "predicted_net_ms": -2056.6614562008826,
+          "predicted_read_saved_ms": 231.36251296631895,
+          "facility_value_ms": -2056.6614562008826,
+          "bytes": 15065088,
+          "measured": {
+            "net_ms": -1538.0844712638418,
+            "read_saved_ms": 412.0762495440431,
+            "write_added_ms": 1950.160720807885,
+            "ci95": [
+              -7525.418080841033,
+              3008.239714913337
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "write_heavy",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [],
+          "predicted_net_ms": 0.0,
+          "predicted_read_saved_ms": 0.0,
+          "facility_value_ms": 0.0,
+          "bytes": 0,
+          "measured": {
+            "net_ms": 0.0,
+            "read_saved_ms": 0.0,
+            "write_added_ms": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "exact": {
+          "set": [],
+          "predicted_net_ms": 0.0,
+          "predicted_read_saved_ms": 0.0,
+          "facility_value_ms": 0.0,
+          "bytes": 0,
+          "measured": {
+            "net_ms": 0.0,
+            "read_saved_ms": 0.0,
+            "write_added_ms": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            19,
+            23,
+            29
+          ],
+          "predicted_net_ms": -1543.320412661998,
+          "predicted_read_saved_ms": 208.77044900455024,
+          "facility_value_ms": -1543.320412661998,
+          "bytes": 32530432,
+          "measured": {
+            "net_ms": 107.16421698866193,
+            "read_saved_ms": 303.91452432377264,
+            "write_added_ms": 196.7503073351107,
+            "ci95": [
+              -5661.965846957926,
+              3919.686742081506
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            19,
+            30
+          ],
+          "predicted_net_ms": -2575.2427782413597,
+          "predicted_read_saved_ms": 268.23483558635075,
+          "facility_value_ms": -2575.2427782413597,
+          "bytes": 34127872,
+          "measured": {
+            "net_ms": -5857.758240069209,
+            "read_saved_ms": 422.95977141475305,
+            "write_added_ms": 6280.718011483962,
+            "ci95": [
+              -11622.771048751161,
+              -1093.4494801101982
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_hr",
+      "mix": "write_heavy",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            21
+          ],
+          "predicted_net_ms": 42.95998790891756,
+          "predicted_read_saved_ms": 75.25682997828102,
+          "facility_value_ms": 42.95998790891756,
+          "bytes": 51601408,
+          "measured": {
+            "net_ms": 238.5399628950406,
+            "read_saved_ms": 86.16658789105713,
+            "write_added_ms": -152.37337500398345,
+            "ci95": [
+              -5846.0518278520685,
+              4255.4642262168945
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            21
+          ],
+          "predicted_net_ms": 42.95998790891756,
+          "predicted_read_saved_ms": 75.25682997828102,
+          "facility_value_ms": 42.95998790891756,
+          "bytes": 51601408,
+          "measured": {
+            "net_ms": 238.5399628950406,
+            "read_saved_ms": 86.16658789105713,
+            "write_added_ms": -152.37337500398345,
+            "ci95": [
+              -5846.0518278520685,
+              4255.4642262168945
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            2,
+            4,
+            7,
+            10,
+            13,
+            16,
+            19,
+            20,
+            23,
+            26,
+            29
+          ],
+          "predicted_net_ms": -7474.9111780564,
+          "predicted_read_saved_ms": 521.1630831792942,
+          "facility_value_ms": -7474.9111780564,
+          "bytes": 187072512,
+          "measured": {
+            "net_ms": -8217.52997459119,
+            "read_saved_ms": 687.3264819732867,
+            "write_added_ms": 8904.856456564477,
+            "ci95": [
+              -14731.533406964525,
+              -3570.9987206965716
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            1,
+            2,
+            4,
+            8,
+            11,
+            14,
+            17,
+            19,
+            21,
+            23,
+            26,
+            30
+          ],
+          "predicted_net_ms": -9792.429874966243,
+          "predicted_read_saved_ms": 588.9010993949103,
+          "facility_value_ms": -9792.429874966243,
+          "bytes": 211140608,
+          "measured": {
+            "net_ms": -8891.450752578927,
+            "read_saved_ms": 654.8160488600843,
+            "write_added_ms": 9546.266801439011,
+            "ci95": [
+              -14716.376553482874,
+              -4051.5249520587263
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "read_heavy",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            11
+          ],
+          "predicted_net_ms": 327.56911093157714,
+          "predicted_read_saved_ms": 363.39652493499636,
+          "facility_value_ms": 327.56911093157714,
+          "bytes": 80871424,
+          "measured": {
+            "net_ms": -109.11215994639173,
+            "read_saved_ms": -102.63766522984952,
+            "write_added_ms": 6.474494716542203,
+            "ci95": [
+              -417.81981917808196,
+              85.19450435976145
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            11
+          ],
+          "predicted_net_ms": 327.56911093157714,
+          "predicted_read_saved_ms": 363.39652493499636,
+          "facility_value_ms": 327.56911093157714,
+          "bytes": 80871424,
+          "measured": {
+            "net_ms": -109.11215994639173,
+            "read_saved_ms": -102.63766522984952,
+            "write_added_ms": 6.474494716542203,
+            "ci95": [
+              -417.81981917808196,
+              85.19450435976145
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            13
+          ],
+          "predicted_net_ms": 244.50211712240602,
+          "predicted_read_saved_ms": 263.2529419348543,
+          "facility_value_ms": 244.50211712240602,
+          "bytes": 72065024,
+          "measured": {
+            "net_ms": 192.19166820719454,
+            "read_saved_ms": 208.73024256434292,
+            "write_added_ms": 16.53857435714839,
+            "ci95": [
+              24.495973588945223,
+              362.95681871925774
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            0,
+            11,
+            13
+          ],
+          "predicted_net_ms": 316.7653059504625,
+          "predicted_read_saved_ms": 369.83421452148644,
+          "facility_value_ms": 316.7653059504625,
+          "bytes": 84115456,
+          "measured": {
+            "net_ms": 128.90898020159852,
+            "read_saved_ms": 156.90100198844448,
+            "write_added_ms": 27.992021786845967,
+            "ci95": [
+              -33.93195185848853,
+              355.7134548059355
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "read_heavy",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            2,
+            11
+          ],
+          "predicted_net_ms": 459.3083268161599,
+          "predicted_read_saved_ms": 501.60994205862505,
+          "facility_value_ms": 459.3083268161599,
+          "bytes": 169533440,
+          "measured": {
+            "net_ms": 316.67732487080997,
+            "read_saved_ms": 350.1077647670172,
+            "write_added_ms": 33.430439896207226,
+            "ci95": [
+              103.58946296379159,
+              436.0206454851256
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5,
+            9,
+            10,
+            14
+          ],
+          "predicted_net_ms": 626.3874260594412,
+          "predicted_read_saved_ms": 648.1165927544588,
+          "facility_value_ms": 626.3874260594412,
+          "bytes": 168271872,
+          "measured": {
+            "net_ms": 315.00217459153555,
+            "read_saved_ms": 348.17761374870315,
+            "write_added_ms": 33.175439157167624,
+            "ci95": [
+              86.71382265943518,
+              639.8471414640875
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            1,
+            10
+          ],
+          "predicted_net_ms": 444.2584978907851,
+          "predicted_read_saved_ms": 503.39880054998855,
+          "facility_value_ms": 444.2584978907851,
+          "bytes": 169222144,
+          "measured": {
+            "net_ms": 191.3267618954997,
+            "read_saved_ms": 263.8892006361857,
+            "write_added_ms": 72.56243874068602,
+            "ci95": [
+              6.74243075938385,
+              449.2666617968864
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            0,
+            2,
+            11
+          ],
+          "predicted_net_ms": 459.3083268161599,
+          "predicted_read_saved_ms": 501.60994205862505,
+          "facility_value_ms": 459.3083268161599,
+          "bytes": 169533440,
+          "measured": {
+            "net_ms": 316.67732487080997,
+            "read_saved_ms": 350.1077647670172,
+            "write_added_ms": 33.430439896207226,
+            "ci95": [
+              103.58946296379159,
+              436.0206454851256
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "read_heavy",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            2,
+            5,
+            9,
+            10,
+            14
+          ],
+          "predicted_net_ms": 758.126641944024,
+          "predicted_read_saved_ms": 786.3300098780875,
+          "facility_value_ms": 758.126641944024,
+          "bytes": 256933888,
+          "measured": {
+            "net_ms": 407.9204720711521,
+            "read_saved_ms": 565.8979580039158,
+            "write_added_ms": 157.97748593276373,
+            "ci95": [
+              211.74849435231116,
+              567.1395567870715
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            2,
+            5,
+            9,
+            10,
+            14
+          ],
+          "predicted_net_ms": 758.126641944024,
+          "predicted_read_saved_ms": 786.3300098780875,
+          "facility_value_ms": 758.126641944024,
+          "bytes": 256933888,
+          "measured": {
+            "net_ms": 407.9204720711521,
+            "read_saved_ms": 565.8979580039158,
+            "write_added_ms": 157.97748593276373,
+            "ci95": [
+              211.74849435231116,
+              567.1395567870715
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            1,
+            4,
+            7,
+            10,
+            13,
+            14
+          ],
+          "predicted_net_ms": 644.0134697721268,
+          "predicted_read_saved_ms": 792.5861134496405,
+          "facility_value_ms": 644.0134697721268,
+          "bytes": 278372352,
+          "measured": {
+            "net_ms": 523.3261396945093,
+            "read_saved_ms": 576.5150857623667,
+            "write_added_ms": 53.18894606785742,
+            "ci95": [
+              84.09562700060592,
+              802.9606094652385
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            0,
+            2,
+            4,
+            8,
+            10,
+            13,
+            14
+          ],
+          "predicted_net_ms": 694.9479107218771,
+          "predicted_read_saved_ms": 792.93383837068,
+          "facility_value_ms": 694.9479107218771,
+          "bytes": 288202752,
+          "measured": {
+            "net_ms": 859.1806605475421,
+            "read_saved_ms": 976.2048121774569,
+            "write_added_ms": 117.02415162991484,
+            "ci95": [
+              669.0527165573405,
+              1009.803925680553
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "balanced",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0
+          ],
+          "predicted_net_ms": 243.231280144772,
+          "predicted_read_saved_ms": 256.8152523483642,
+          "facility_value_ms": 243.231280144772,
+          "bytes": 68820992,
+          "measured": {
+            "net_ms": 59.57858105820566,
+            "read_saved_ms": 336.6396252531558,
+            "write_added_ms": 277.06104419495017,
+            "ci95": [
+              -1056.0497365282195,
+              789.2040881042133
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0
+          ],
+          "predicted_net_ms": 243.231280144772,
+          "predicted_read_saved_ms": 256.8152523483642,
+          "facility_value_ms": 243.231280144772,
+          "bytes": 68820992,
+          "measured": {
+            "net_ms": 59.57858105820566,
+            "read_saved_ms": 336.6396252531558,
+            "write_added_ms": 277.06104419495017,
+            "ci95": [
+              -1056.0497365282195,
+              789.2040881042133
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            13
+          ],
+          "predicted_net_ms": 94.4955186228199,
+          "predicted_read_saved_ms": 263.2529419348543,
+          "facility_value_ms": 94.4955186228199,
+          "bytes": 72065024,
+          "measured": {
+            "net_ms": 59.88307335000738,
+            "read_saved_ms": 208.73024256434292,
+            "write_added_ms": 148.84716921433554,
+            "ci95": [
+              -935.6539693848961,
+              790.1398627392884
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            0,
+            13
+          ],
+          "predicted_net_ms": 94.4955186228199,
+          "predicted_read_saved_ms": 263.2529419348543,
+          "facility_value_ms": 94.4955186228199,
+          "bytes": 72065024,
+          "measured": {
+            "net_ms": 59.88307335000738,
+            "read_saved_ms": 208.73024256434292,
+            "write_added_ms": 148.84716921433554,
+            "ci95": [
+              -935.6539693848961,
+              790.1398627392884
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "balanced",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            5,
+            9,
+            10
+          ],
+          "predicted_net_ms": 477.79536179710266,
+          "predicted_read_saved_ms": 568.1912065241667,
+          "facility_value_ms": 477.79536179710266,
+          "bytes": 151355392,
+          "measured": {
+            "net_ms": -42.432546942629074,
+            "read_saved_ms": 467.5754738273099,
+            "write_added_ms": 510.008020769939,
+            "ci95": [
+              -1164.177710278112,
+              680.6397919752491
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5,
+            9,
+            10
+          ],
+          "predicted_net_ms": 477.79536179710266,
+          "predicted_read_saved_ms": 568.1912065241667,
+          "facility_value_ms": 477.79536179710266,
+          "bytes": 151355392,
+          "measured": {
+            "net_ms": -42.432546942629074,
+            "read_saved_ms": 467.5754738273099,
+            "write_added_ms": 510.008020769939,
+            "ci95": [
+              -1164.177710278112,
+              680.6397919752491
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            1,
+            13
+          ],
+          "predicted_net_ms": -266.35240684759884,
+          "predicted_read_saved_ms": 401.2132806682079,
+          "facility_value_ms": -266.35240684759884,
+          "bytes": 150904832,
+          "measured": {
+            "net_ms": -151.049770781735,
+            "read_saved_ms": 166.083607589826,
+            "write_added_ms": 317.133378371561,
+            "ci95": [
+              -1225.454826528347,
+              594.9778913059013
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            0,
+            2
+          ],
+          "predicted_net_ms": 323.17688611698713,
+          "predicted_read_saved_ms": 395.0286694719929,
+          "facility_value_ms": 323.17688611698713,
+          "bytes": 157483008,
+          "measured": {
+            "net_ms": -509.1861375018694,
+            "read_saved_ms": -42.96095896279439,
+            "write_added_ms": 466.225178539075,
+            "ci95": [
+              -1693.6113820940047,
+              162.15640423631714
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "balanced",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            2,
+            5,
+            9,
+            10
+          ],
+          "predicted_net_ms": 557.7409677693178,
+          "predicted_read_saved_ms": 706.4046236477953,
+          "facility_value_ms": 557.7409677693178,
+          "bytes": 240017408,
+          "measured": {
+            "net_ms": 74.91140578977343,
+            "read_saved_ms": 667.4040638026781,
+            "write_added_ms": 592.4926580129047,
+            "ci95": [
+              -936.1199902120684,
+              834.2295560894954
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            2,
+            5,
+            9,
+            10
+          ],
+          "predicted_net_ms": 557.7409677693178,
+          "predicted_read_saved_ms": 706.4046236477953,
+          "facility_value_ms": 557.7409677693178,
+          "bytes": 240017408,
+          "measured": {
+            "net_ms": 74.91140578977343,
+            "read_saved_ms": 667.4040638026781,
+            "write_added_ms": 592.4926580129047,
+            "ci95": [
+              -936.1199902120684,
+              834.2295560894954
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            1,
+            4,
+            7,
+            10,
+            13,
+            14
+          ],
+          "predicted_net_ms": -544.567679647983,
+          "predicted_read_saved_ms": 792.5861134496405,
+          "facility_value_ms": -544.567679647983,
+          "bytes": 278372352,
+          "measured": {
+            "net_ms": 97.8145711516496,
+            "read_saved_ms": 576.5150857623667,
+            "write_added_ms": 478.70051461071705,
+            "ci95": [
+              -1016.7155178634339,
+              1002.5514695943742
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            0,
+            2,
+            4,
+            8,
+            10,
+            13,
+            14
+          ],
+          "predicted_net_ms": -88.93951046854659,
+          "predicted_read_saved_ms": 792.93383837068,
+          "facility_value_ms": -88.93951046854659,
+          "bytes": 288202752,
+          "measured": {
+            "net_ms": -77.01255249177689,
+            "read_saved_ms": 976.2048121774569,
+            "write_added_ms": 1053.2173646692338,
+            "ci95": [
+              -1203.940168399093,
+              694.4850662584778
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "write_heavy",
+      "budget": "third",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            5
+          ],
+          "predicted_net_ms": 24.01385303677241,
+          "predicted_read_saved_ms": 66.25179034938027,
+          "facility_value_ms": 24.01385303677241,
+          "bytes": 28254208,
+          "measured": {
+            "net_ms": -683.5605217409407,
+            "read_saved_ms": 134.5930837560445,
+            "write_added_ms": 818.1536054969852,
+            "ci95": [
+              -9490.503049123216,
+              5852.280594700368
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            5
+          ],
+          "predicted_net_ms": 24.01385303677241,
+          "predicted_read_saved_ms": 66.25179034938027,
+          "facility_value_ms": 24.01385303677241,
+          "bytes": 28254208,
+          "measured": {
+            "net_ms": -683.5605217409407,
+            "read_saved_ms": 134.5930837560445,
+            "write_added_ms": 818.1536054969852,
+            "ci95": [
+              -9490.503049123216,
+              5852.280594700368
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            10,
+            13
+          ],
+          "predicted_net_ms": -1460.3345486504163,
+          "predicted_read_saved_ms": 115.06089905476078,
+          "facility_value_ms": -1460.3345486504163,
+          "bytes": 24805376,
+          "measured": {
+            "net_ms": -3261.599688293181,
+            "read_saved_ms": 140.39362146286294,
+            "write_added_ms": 3401.993309756044,
+            "ci95": [
+              -12970.211907560593,
+              3810.345574288782
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            10,
+            13
+          ],
+          "predicted_net_ms": -1460.3345486504163,
+          "predicted_read_saved_ms": 115.06089905476078,
+          "facility_value_ms": -1460.3345486504163,
+          "bytes": 24805376,
+          "measured": {
+            "net_ms": -3261.599688293181,
+            "read_saved_ms": 140.39362146286294,
+            "write_added_ms": 3401.993309756044,
+            "ci95": [
+              -12970.211907560593,
+              3810.345574288782
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "write_heavy",
+      "budget": "two_thirds",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            5
+          ],
+          "predicted_net_ms": 24.01385303677241,
+          "predicted_read_saved_ms": 66.25179034938027,
+          "facility_value_ms": 24.01385303677241,
+          "bytes": 28254208,
+          "measured": {
+            "net_ms": -683.5605217409407,
+            "read_saved_ms": 134.5930837560445,
+            "write_added_ms": 818.1536054969852,
+            "ci95": [
+              -9490.503049123216,
+              5852.280594700368
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            5
+          ],
+          "predicted_net_ms": 24.01385303677241,
+          "predicted_read_saved_ms": 66.25179034938027,
+          "facility_value_ms": 24.01385303677241,
+          "bytes": 28254208,
+          "measured": {
+            "net_ms": -683.5605217409407,
+            "read_saved_ms": 134.5930837560445,
+            "write_added_ms": 818.1536054969852,
+            "ci95": [
+              -9490.503049123216,
+              5852.280594700368
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            7,
+            10,
+            13
+          ],
+          "predicted_net_ms": -3532.084862648207,
+          "predicted_read_saved_ms": 251.48605331273203,
+          "facility_value_ms": -3532.084862648207,
+          "bytes": 57556992,
+          "measured": {
+            "net_ms": -3097.462168812196,
+            "read_saved_ms": 249.42839320283383,
+            "write_added_ms": 3346.89056201503,
+            "ci95": [
+              -12109.464397459891,
+              3877.1758173202843
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            8,
+            10,
+            13
+          ],
+          "predicted_net_ms": -3399.3302952630984,
+          "predicted_read_saved_ms": 251.58069984349652,
+          "facility_value_ms": -3399.3302952630984,
+          "bytes": 57565184,
+          "measured": {
+            "net_ms": -563.2909210952172,
+            "read_saved_ms": 117.1812224201858,
+            "write_added_ms": 680.472143515403,
+            "ci95": [
+              -10345.629501887526,
+              6037.136519188127
+            ]
+          }
+        }
+      }
+    },
+    {
+      "schema": "syn_insurance",
+      "mix": "write_heavy",
+      "budget": "unlimited",
+      "exact_optimal": true,
+      "methods": {
+        "greedy": {
+          "set": [
+            0,
+            5
+          ],
+          "predicted_net_ms": 158.57335555280676,
+          "predicted_read_saved_ms": 323.06704269774445,
+          "facility_value_ms": 158.57335555280676,
+          "bytes": 97075200,
+          "measured": {
+            "net_ms": -2529.406069921377,
+            "read_saved_ms": 80.92551358276978,
+            "write_added_ms": 2610.3315835041467,
+            "ci95": [
+              -11437.924117538494,
+              4823.197494216439
+            ]
+          }
+        },
+        "exact": {
+          "set": [
+            0,
+            5
+          ],
+          "predicted_net_ms": 158.57335555280676,
+          "predicted_read_saved_ms": 323.06704269774445,
+          "facility_value_ms": 158.57335555280676,
+          "bytes": 97075200,
+          "measured": {
+            "net_ms": -2529.406069921377,
+            "read_saved_ms": 80.92551358276978,
+            "write_added_ms": 2610.3315835041467,
+            "ci95": [
+              -11437.924117538494,
+              4823.197494216439
+            ]
+          }
+        },
+        "first_picks": {
+          "set": [
+            0,
+            1,
+            4,
+            7,
+            10,
+            13,
+            14
+          ],
+          "predicted_net_ms": -11241.798024428972,
+          "predicted_read_saved_ms": 792.5861134496405,
+          "facility_value_ms": -11241.798024428972,
+          "bytes": 278372352,
+          "measured": {
+            "net_ms": -3731.7895457340865,
+            "read_saved_ms": 576.5150857623667,
+            "write_added_ms": 4308.304631496453,
+            "ci95": [
+              -12968.181153126721,
+              3989.518568486461
+            ]
+          }
+        },
+        "greedy_ignoring_writes": {
+          "set": [
+            0,
+            2,
+            4,
+            8,
+            10,
+            13,
+            14
+          ],
+          "predicted_net_ms": -7143.926301182359,
+          "predicted_read_saved_ms": 792.93383837068,
+          "facility_value_ms": -7143.926301182359,
+          "bytes": 288202752,
+          "measured": {
+            "net_ms": -8502.751469845647,
+            "read_saved_ms": 976.2048121774569,
+            "write_added_ms": 9478.956282023104,
+            "ci95": [
+              -18432.815840571475,
+              -1516.3269265686613
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "calibration": {
+    "train": {
+      "exponent": 0.5538256302913274,
+      "pairs": 11147,
+      "r2_log": 0.6723647730986191,
+      "median_abs_log_error": 0.4818505527400204,
+      "median_abs_log_error_uncalibrated": 0.6386625539269302
+    },
+    "validation": {
+      "pairs": 1566,
+      "median_abs_log_error": 0.4603567247062045,
+      "median_abs_log_error_uncalibrated": 0.6480240704904435
+    }
+  }
+}
