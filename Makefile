@@ -2,7 +2,7 @@
 -include .env
 export
 
-.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch pilot dataset eval eval-full
+.PHONY: setup up down reset check lint format typecheck test test-integration doctor load load-tpch pilot dataset eval eval-full web-data web-install web-dev web-build web-test serve
 
 setup:  ## Install Python and dependencies
 	uv sync
@@ -66,3 +66,23 @@ eval:  ## Validation report from cached labels, Dexter output and extra measurem
 
 eval-full:  ## Also run Dexter and measure unmeasured picks (1-3 h; machine idle, plugged in)
 	caffeinate -i uv run querydatabase eval --split validation --dexter --measure-missing
+
+web-data:  ## Re-export the site's JSON and TypeScript types (needs the sandbox for HypoPG)
+	uv run querydatabase export web
+	uv run querydatabase export schema
+	cd web && npm run types
+
+web-install:  ## Install the web app's pinned dependencies and the test browser
+	cd web && npm ci && npx playwright install chromium
+
+web-dev:  ## Site dev server on http://localhost:5173 (precomputed data; set VITE_API_URL for the API)
+	cd web && npm run dev
+
+web-build:  ## Typecheck and build the static site into web/dist
+	cd web && npm run build
+
+web-test:  ## Build the site and run its Playwright tests (no API, desktop and phone)
+	cd web && npm test
+
+serve:  ## API in local mode on http://127.0.0.1:8000, allowing the dev site's origin
+	QD_MODE=local QD_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173 uv run querydatabase serve

@@ -266,3 +266,14 @@ The site is meant to look like a real product, but it makes no claim it cannot b
 - POST requests are rate limited per client (30 a minute by default) in memory, which is enough for one API process.
 
 Custom SQL stays in the CLI (`analyze --sql`, `recommend --sql`) rather than the local-mode API. Accepting SQL over HTTP, even only locally, would need a second request path and UI kept apart from the public one; the CLI already covers custom schemas and queries.
+
+## 2027-01-01: Web app stack and featured queries
+
+`web/` is Vite, React 19 and TypeScript in strict mode, with Tailwind CSS, Radix primitives for the slider, React Flow for plan trees and hand-written SVG charts, served as static files with hash routing so it runs on GitHub Pages. Its TypeScript types are generated from the Pydantic export models' JSON schema (`querydatabase export schema`, then `npm run types`), so the site and the export cannot drift apart silently.
+
+- Vite 6 rather than 7: Vite 7 needs Node 22.12 and this machine has 22.2. Vite 6 still receives fixes.
+- No Vitest. Vitest 3 carries published advisories (critical ones in its tinypool dependency) and Vitest 4 fails to install with this npm version, so Playwright's runner covers both the browser tests and the few logic tests.
+- The browser tests run against the production build with no API on desktop and phone viewports: every page loads without errors or outside requests, nothing scrolls sideways, axe finds no serious or critical violations in either theme, and the navigation, sliders, tabs and query picker work from the keyboard.
+- Chart colours are the dataviz reference steps, checked with its palette validator against the site's own surfaces; every chart has a table view, and status colours always come with an icon and a label.
+
+The Playground features 12 queries per test database, a seeded sample stratified by the advisor's verdict (correct pick, missed, correctly no index, false positive) in proportion to how often each occurs, so a database where the advisor does badly (JOB) shows mostly failures. The landing page's example is the featured correct pick with the median measured speedup, not the best one.
